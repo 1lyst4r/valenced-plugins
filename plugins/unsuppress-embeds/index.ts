@@ -5,6 +5,7 @@ import { toast } from '../../shared/ui'
 
 // Variables
 const SUPPRESS_EMBEDS = 1 << 2
+const NATIVE = /^(?:remove|suppress|hide) embeds?$/i
 
 // Plugin
 export default plugin({
@@ -33,6 +34,7 @@ export default plugin({
 					]
 				},
 				error => plugin.reportError(error),
+				NATIVE,
 			),
 		)
 	},

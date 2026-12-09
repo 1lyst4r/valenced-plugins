@@ -30,6 +30,7 @@ type Element = ReactElement<{ children?: ReactNode }>
 export function addMessageActions(
 	rows: (context: SheetContext) => SheetRow[],
 	onError: (error: string) => void,
+	hideNative?: RegExp,
 ) {
 	let unpatch: (() => void) | undefined
 
@@ -53,8 +54,9 @@ export function addMessageActions(
 				try {
 					const [{ message, channel }] = args as unknown as [SheetContext]
 					const entries = rows({ message, channel })
-					const sheet = entries.length ? findActionSheet(tree) : undefined
-					if (sheet) {
+					const sheet = entries.length || hideNative ? findActionSheet(tree) : undefined
+					if (sheet && hideNative) hideRows(sheet, hideNative)
+					if (sheet && entries.length) {
 						const { ActionSheetRow } = Design
 						const group = (
 							<ActionSheetRow.Group key={entries[0]!.label}>
@@ -110,4 +112,27 @@ function findActionSheet(element: unknown): Element | undefined {
 	const { type, props } = element as Element
 	if (type === Design.ActionSheet) return element as Element
 	return findActionSheet(props?.children)
+}
+
+function hideRows(element: unknown, hide: RegExp, depth = 0) {
+	if (!element || typeof element !== 'object' || depth > 12) return
+	if (Array.isArray(element)) {
+		for (const child of element) hideRows(child, hide, depth + 1)
+		return
+	}
+
+	const props = (element as Element).props as { children?: unknown } | undefined
+	const children = props?.children
+	if (!props || !children || typeof children !== 'object') return
+	const hidden = (child: any) => typeof child?.props?.label === 'string' && hide.test(child.props.label)
+
+	if (Array.isArray(children)) {
+		const kept = children.filter(child => !hidden(child))
+		if (kept.length !== children.length) props.children = kept
+		hideRows(kept, hide, depth + 1)
+	} else if (hidden(children)) {
+		props.children = null
+	} else {
+		hideRows(children, hide, depth + 1)
+	}
 }

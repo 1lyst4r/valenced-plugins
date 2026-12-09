@@ -13,7 +13,6 @@ https://1lyst4r.github.io/valenced-plugins/
 | Chat Stats | Count your daily messages. |
 | Clean Forward | Forward without the label. |
 | Confirm Sticker | Confirm before sending stickers. |
-| Copy User Info | Copy user links and IDs. |
 | DeArrow | Less clickbait on YouTube. |
 | DM Streaks | Tracks DM streaks. |
 | Emoji Server Pins | Pin servers in the emoji picker. |
@@ -21,7 +20,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | GIF Alt Text | Adds alt text to GIFs. |
 | Ignore Activities | Hide chosen activities. |
 | Ignore Calls | Silence incoming calls. |
-| Kaomoji | Kaomoji slash commands. |
+| Kaomoji | A /kaomoji command. |
 | Left on Read | Find unanswered DMs. |
 | Link Drawer | See a chat's recent links. |
 | Message Count | Count someone's messages. |
@@ -30,7 +29,6 @@ https://1lyst4r.github.io/valenced-plugins/
 | Pick Someone | Pick a random chatter. |
 | Precise Timestamps | Rounds timestamps down. |
 | Quest Duration | Shows video quest length. |
-| Quick Mention | Mention from the message menu. |
 | Quiet Hours | Mutes servers on a schedule. |
 | Quote Jar | Save and post funny quotes. |
 | Repeat Message | Send a message again. |

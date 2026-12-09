@@ -8,7 +8,7 @@ const CHANNEL = '200000000000000001'
 const GUILD = '300000000000000001'
 
 function load(name) {
-	const log = { errors: [], toasts: [], alerts: [], requests: [], fetches: [], dispatched: [], sent: [], local: [], copied: [], inserted: [], profiles: [] }
+	const log = { errors: [], toasts: [], alerts: [], requests: [], fetches: [], dispatched: [], sent: [], local: [], copied: [], inserted: [], profiles: [], shared: [], loaded: [] }
 	const timers = []
 	const handlers = {}
 	const unpatched = []
@@ -62,7 +62,14 @@ function load(name) {
 
 	const jsx = (type, props, key) => ({ type, props: props ?? {}, key })
 
-	const sheet = { default: () => jsx('Wrapper', { children: jsx(ActionSheet, { children: [] }) }) }
+	const sheet = {
+		default: () =>
+			jsx('Wrapper', {
+				children: jsx(ActionSheet, {
+					children: [jsx('NativeGroup', { children: [jsx('NativeRow', { label: 'Remove Embeds', native: true })] })],
+				}),
+			}),
+	}
 	const sent = log.sent
 	const paths = {
 		'modules/emoji_picker/EmojiPickerUtils.tsx': { useEmojiCategories: () => [] },
@@ -102,7 +109,10 @@ function load(name) {
 		updateGuildNotificationSettings: { updateGuildNotificationSettings: (id, value) => log.requests.push({ method: 'mute', id, ...value }) },
 		createFriendInvite: {
 			createFriendInvite: async () => ({ code: 'abc', expires_at: '2027-01-01T00:00:00Z', max_uses: 5, uses: 0 }),
-			getAllFriendInvites: async () => [],
+			getAllFriendInvites: async () => {
+				log.loaded.push('invites')
+				return []
+			},
 			revokeFriendInvites: async () => {},
 		},
 	}
@@ -139,6 +149,7 @@ function load(name) {
 		react: {
 			React: {
 				useState: initial => [initial, () => {}],
+				useEffect: effect => effect(),
 				createElement: (type, props) => jsx(type, props),
 				isValidElement: value => !!value && typeof value === 'object' && 'props' in value,
 				Children: { toArray: children => [children].flat().filter(Boolean) },
@@ -153,6 +164,7 @@ function load(name) {
 				Image: 'Image',
 				Pressable: 'Pressable',
 				Linking: { openURL() {} },
+				Share: { share: value => log.shared.push(value) },
 			},
 			ReactJSXRuntime: { jsx, jsxs: jsx, Fragment: 'Fragment' },
 		},
@@ -298,9 +310,13 @@ function load(name) {
 			const groups = tree.props.children.props.children
 			return groups.flatMap(group => [group.props.children].flat().map(row => row.props))
 		},
+		rows: record => {
+			const tree = sheet.default({ message: record, channel })
+			return tree.props.children.props.children.flatMap(group => [group.props.children].flat().filter(Boolean).map(row => row.props))
+		},
 		press: async (record, label) => {
 			const tree = sheet.default({ message: record, channel })
-			const rows = tree.props.children.props.children.flatMap(group => [group.props.children].flat().map(row => row.props))
+			const rows = tree.props.children.props.children.flatMap(group => [group.props.children].flat().filter(Boolean).map(row => row.props))
 			const found = rows.find(row => row.label === label)
 			assert.ok(found, `no action "${label}" in ${rows.map(row => row.label)}`)
 			await found.onPress()
@@ -535,17 +551,9 @@ const tests = {
 		await t.run('kaomoji', { face: 'happy', message: 'yay' })
 		assert.equal(t.log.sent.at(-1).content, 'yay ヽ(´▽`)/')
 	},
-	async 'quick-mention'(t) {
-		await t.press(t.message(), 'Mention Author')
-		assert.equal(t.log.inserted[0], `<@${t.ids.FRIEND}> `)
-	},
 	async 'repeat-message'(t) {
 		await t.press(t.message(), 'Send Again')
 		assert.equal(t.log.sent.at(-1).content, 'hello')
-	},
-	async 'copy-user-info'(t) {
-		await t.press(t.message(), 'Copy Profile Link')
-		assert.equal(t.log.copied[0], `https://discord.com/users/${t.ids.FRIEND}`)
 	},
 	async 'attachment-names'(t) {
 		await t.press(t.message({ attachments: [{ filename: 'a.png' }] }), 'Attachment Names')
@@ -554,6 +562,10 @@ const tests = {
 	async 'unsuppress-embeds'(t) {
 		await t.press(t.message({ flags: 4 }), 'Restore Embeds')
 		assert.equal(t.log.requests[0].body.flags, 0)
+		const rows = t.rows(t.message({ embeds: [{ url: 'https://example.com' }] }))
+		const removes = rows.filter(row => row.label === 'Remove Embeds')
+		assert.equal(removes.length, 1)
+		assert.equal(!!removes[0].native, false)
 	},
 	async 'ignore-calls'(t) {
 		const out = t.emit('CALL_CREATE', { channelId: t.ids.CHANNEL, ringing: [t.ids.ME] })
@@ -582,11 +594,9 @@ const tests = {
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'friend-invites'(t) {
-		await t.run('friend-invite-create')
-		assert.match(t.log.local[0], /discord\.gg\/abc/)
-		await t.run('friend-invite-list')
-		await t.run('friend-invite-revoke')
-		assert.equal(t.log.local.length, 3)
+		render(t.definition.SettingsComponent({}))
+		await t.settle()
+		assert.deepEqual(t.log.loaded, ['invites'])
 	},
 	async 'quiet-hours'(t) {
 		t.set({ from: '00:00', to: '23:59', guilds: [t.ids.GUILD] })
