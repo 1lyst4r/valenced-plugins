@@ -396,7 +396,7 @@
       "description": "Pin servers in the emoji picker.",
       "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.1.0"
       },
       "versions": {
         "1.0.0": {
@@ -424,6 +424,19 @@
               "version": "*"
             }
           }
+        },
+        "1.1.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.emoji-pins@1.1.0.zip",
+          "sha256": "d58c4497c1e4ead32d1601d4ae2b214896e0c6da80fa0dd3b397ecf222c5109b",
+          "size": 3418,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
@@ -435,7 +448,7 @@
         "Vencord contributors (https://github.com/Vendicated/Vencord)"
       ],
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -468,6 +481,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.friend-invites@1.1.0.zip",
           "sha256": "88a2ffbda85945976ab6af5488e4f1ef140ec7b90fc2b0fe08f197bd653f840a",
           "size": 2528,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.friend-invites@1.1.1.zip",
+          "sha256": "8083ffc3b9c86507ff81ba590f032b5aa2cdfae2bce041ac2370f391965d12da",
+          "size": 2693,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -1189,7 +1215,7 @@
         "nexpid (https://github.com/nexpid/BunnyPlugins)"
       ],
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.1.0"
       },
       "versions": {
         "1.0.0": {
@@ -1212,6 +1238,22 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.theme-generator@1.0.1.zip",
           "sha256": "755997fb398fe806052b5cfe10f7fafb1127cf2ddd18fb5894054ef70cb889bc",
           "size": 3116,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.theme-generator@1.1.0.zip",
+          "sha256": "3997591fe60470ff0f2712921a7b174690f6df7ec0ce7f0dcc449f083b174ad9",
+          "size": 2882,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
