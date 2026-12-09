@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.clean-forward",
 	"name": "Clean Forward",
-	"description": "Forward without the label.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.1",
+	"description": "Send a copy of any message to another channel or DM, without the Forwarded label.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

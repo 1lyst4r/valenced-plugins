@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.chat-stats",
 	"name": "Chat Stats",
-	"description": "Count your daily messages.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"description": "Counts the messages you send each day. See today, this week and your best day with /mystats.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

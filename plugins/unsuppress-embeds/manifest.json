@@ -2,12 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.unsuppress-embeds",
 	"name": "Unsuppress Embeds",
-	"description": "Hide or restore embeds.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"contributors": [
-		"Vencord contributors (https://github.com/Vendicated/Vencord)"
-	],
-	"version": "1.1.0",
+	"description": "Hold a message to remove its link previews, or bring back previews that were removed.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.1.1",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

@@ -2,13 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.reply-ping-control",
 	"name": "Reply Ping Control",
-	"description": "Control reply mentions.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"contributors": [
-		"Vencord contributors (https://github.com/Vendicated/Vencord)",
-		"Equicord contributors (https://github.com/Equicord/Equicord)"
-	],
-	"version": "1.0.2",
+	"description": "Starts your replies with the mention turned off, and can highlight replies to you even when the mention was off.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

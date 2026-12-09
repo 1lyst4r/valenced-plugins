@@ -2,12 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.repeat-message",
 	"name": "Repeat Message",
-	"description": "Send a message again.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"contributors": [
-		"Equicord contributors (https://github.com/Equicord/Equicord)"
-	],
-	"version": "1.0.4",
+	"description": "Hold any message and tap Send Again to send the same text yourself.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.5",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

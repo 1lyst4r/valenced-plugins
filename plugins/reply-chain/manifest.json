@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.reply-chain",
 	"name": "Reply Chain",
-	"description": "View a whole reply chain.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"description": "Hold a reply to see the whole conversation it belongs to and jump to where it started.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.chat-shortcuts",
 	"name": "Chat Shortcuts",
-	"description": "Shortcuts to channels and DMs.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.3",
+	"description": "Pin your favorite channels and DMs as icons above the bottom bar and open them with one tap.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.4",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

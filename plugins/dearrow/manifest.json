@@ -2,12 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.dearrow",
 	"name": "DeArrow",
-	"description": "Less clickbait on YouTube.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"contributors": [
-		"Vencord contributors (https://github.com/Vendicated/Vencord)"
-	],
-	"version": "1.0.2",
+	"description": "Replaces clickbait YouTube titles and thumbnails in link previews with ones written by the DeArrow community.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

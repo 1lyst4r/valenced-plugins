@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.pick-someone",
 	"name": "Pick Someone",
-	"description": "Pick a random member.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"description": "Use /pick to choose a random person who recently talked in the channel, with an optional reason.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.channel-guard",
 	"name": "Channel Guard",
-	"description": "Confirm before sending.",
-	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.1",
+	"description": "Asks before you send anything in channels or DMs you guard, so nothing goes to the wrong place.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
