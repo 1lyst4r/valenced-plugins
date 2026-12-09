@@ -20,6 +20,8 @@ export default plugin({
 						{
 							label: suppressed ? 'Restore Embeds' : 'Remove Embeds',
 							icon: suppressed ? 'EyeIcon' : 'EyeSlashIcon',
+							danger: !suppressed,
+							belowDelete: !suppressed,
 							async onPress() {
 								try {
 									await rest('patch', {

@@ -2,7 +2,6 @@
 import { Linking } from 'react-native'
 import { registerCommands } from '../../shared/commands'
 import { rest } from '../../shared/modules'
-import { addMessageActions } from '../../shared/sheet'
 import { alert, choose, copy, toast } from '../../shared/ui'
 import type { Channel } from '../../shared/stores'
 
@@ -74,12 +73,6 @@ export default plugin({
 		const onError = (error: string) => plugin.reportError(error)
 
 		cleanup(
-			addMessageActions(
-				({ channel }) => [
-					{ label: 'Recent Links', icon: 'LinkIcon', onPress: () => show(channel) },
-				],
-				onError,
-			),
 			registerCommands(
 				[
 					{

@@ -12,7 +12,6 @@ https://1lyst4r.github.io/valenced-plugins/
 | Channel Guard | Asks before you send anything in channels or DMs you guard, so nothing goes to the wrong place. |  |
 | Chat Shortcuts | Pin your favorite channels and DMs as icons above the bottom bar and open them with one tap. |  |
 | Chat Stats | Counts the messages you send each day. See today, this week and your best day with /mystats. |  |
-| Clean Forward | Send a copy of any message to another channel or DM, without the Forwarded label. |  |
 | Confirm Sticker | Asks before a sticker is sent, so a slip of the finger never sends one by accident. |  |
 | DeArrow | Replaces clickbait YouTube titles and thumbnails in link previews with ones written by the DeArrow community. |  |
 | DM Streaks | Shows a 🔥 streak next to friends in your DM list for every day in a row you both send a message. |  |
@@ -22,8 +21,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Ignore Calls | Incoming calls stop ringing. Choose Always Ring in someone’s profile ⋯ menu to let their calls through. |  |
 | Kaomoji | Adds a ツ button next to the emoji button. Tap a face to add it to your message, or hold to send it. |  |
 | Left on Read | Marks DMs where the other person spoke last with Unanswered in your DM list, so no one gets forgotten. |  |
-| Link Drawer | Hold a message or use /links to see every link posted in the last 100 messages of a channel. |  |
-| Message Count | Hold someone’s message to see how many messages they have sent in that server or DM. |  |
+| Link Drawer | Type /links to see every link posted in the last 100 messages of a channel. |  |
 | Pick Someone | Use /pick to choose a random person who recently talked in the channel, with an optional reason. |  |
 | Quest Duration | Shows how long a video quest takes in its ⋯ menu, on the Quests page and in the quest dock. |  |
 | Quiet Hours | Mutes the servers you pick during the hours you set and unmutes them afterwards. |  |

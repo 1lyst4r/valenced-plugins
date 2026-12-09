@@ -15,6 +15,7 @@ export interface SheetRow {
 	label: string
 	icon: string
 	danger?: boolean
+	belowDelete?: boolean
 	onPress(): unknown
 }
 
@@ -58,30 +59,33 @@ export function addMessageActions(
 					if (sheet && hideNative) hideRows(sheet, hideNative)
 					if (sheet && entries.length) {
 						const { ActionSheetRow } = Design
-						const group = (
-							<ActionSheetRow.Group key={entries[0]!.label}>
-								{entries.map(row => {
-									const Icon = lookupGeneratedIconComponent(row.icon as never)
-									return (
-										<ActionSheetRow
-											key={row.label}
-											label={row.label}
-											variant={row.danger ? 'danger' : undefined}
-											icon={
-												Icon ? (
-													<ActionSheetRow.Icon IconComponent={Icon} />
-												) : undefined
-											}
-											onPress={run(row)}
-										/>
-									)
-								})}
-							</ActionSheetRow.Group>
-						)
-						sheet.props.children = [
-							...[sheet.props.children].flat().filter(Boolean),
-							group,
-						]
+						const render = (row: SheetRow) => {
+							const Icon = lookupGeneratedIconComponent(row.icon as never)
+							return (
+								<ActionSheetRow
+									key={row.label}
+									label={row.label}
+									variant={row.danger ? 'danger' : undefined}
+									icon={
+										Icon ? <ActionSheetRow.Icon IconComponent={Icon} /> : undefined
+									}
+									onPress={run(row)}
+								/>
+							)
+						}
+
+						const below = entries.filter(row => row.belowDelete)
+						const placed = below.length > 0 && addBelowDelete(sheet, below.map(render))
+						const others = placed ? entries.filter(row => !row.belowDelete) : entries
+
+						if (others.length) {
+							sheet.props.children = [
+								...[sheet.props.children].flat().filter(Boolean),
+								<ActionSheetRow.Group key={others[0]!.label}>
+									{others.map(render)}
+								</ActionSheetRow.Group>,
+							]
+						}
 					}
 				} catch (e) {
 					onError(`Failed to add message actions: ${getErrorStack(e)}`)
@@ -135,4 +139,43 @@ function hideRows(element: unknown, hide: RegExp, depth = 0) {
 	} else {
 		hideRows(children, hide, depth + 1)
 	}
+}
+
+function addBelowDelete(sheet: Element, rows: ReactNode[]) {
+	const trash = lookupGeneratedIconComponent('TrashIcon' as never)
+	const matches: ((props: any) => boolean)[] = [
+		props => /^delete message$/i.test(props.label),
+		props => !!trash && props.icon?.props?.IconComponent === trash,
+		props => props.variant === 'danger',
+	]
+
+	return matches.some(match =>
+		insertAfter(
+			sheet,
+			child => typeof child?.props?.label === 'string' && match(child.props),
+			rows,
+		),
+	)
+}
+
+function insertAfter(
+	element: unknown,
+	match: (child: any) => boolean,
+	rows: ReactNode[],
+	depth = 0,
+): boolean {
+	if (!element || typeof element !== 'object' || depth > 12) return false
+	if (Array.isArray(element))
+		return element.some(child => insertAfter(child, match, rows, depth + 1))
+
+	const props = (element as Element).props as { children?: any } | undefined
+	const children = props?.children
+	if (!props || !children || typeof children !== 'object') return false
+
+	const list = Array.isArray(children) ? children : [children]
+	const index = list.map(match).lastIndexOf(true)
+	if (index < 0) return insertAfter(children, match, rows, depth + 1)
+
+	props.children = [...list.slice(0, index + 1), ...rows, ...list.slice(index + 1)]
+	return true
 }

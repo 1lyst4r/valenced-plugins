@@ -4,7 +4,7 @@
 	"name": "Unsuppress Embeds",
 	"description": "Hold a message to remove its link previews, or bring back previews that were removed.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.1.1",
+	"version": "1.2.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
