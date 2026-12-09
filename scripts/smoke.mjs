@@ -474,16 +474,6 @@ const tests = {
 		await t.press(t.message(), 'Remove Chat Shortcut')
 		assert.equal(t.jsonStorage.cache.shortcuts.length, 0)
 	},
-	async 'nitro-themes'(t) {
-		assert.equal(t.modules.canUserUse.canUserUse('themes'), true)
-		assert.equal(t.modules.canUserUse.canUserUse('other'), false)
-		t.modules.updateBackgroundGradientPreset.updateBackgroundGradientPreset(7)
-		t.emit('CONNECTION_OPEN', {})
-		await t.settle()
-		assert.equal(t.log.dispatched.at(-1).presetId, 7)
-		t.modules.updateBackgroundGradientPreset.updateMobilePendingThemeIndex(1)
-		assert.equal(t.jsonStorage.cache.preset, null)
-	},
 	async 'quote-jar'(t) {
 		await t.press(t.message({ content: 'ship it @everyone' }), 'Add to Quote Jar')
 		await t.run('jar')

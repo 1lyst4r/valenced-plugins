@@ -24,7 +24,6 @@ https://1lyst4r.github.io/valenced-plugins/
 | Left on Read | Find unanswered DMs. |
 | Link Drawer | See a chat's recent links. |
 | Message Count | Count someone's messages. |
-| Nitro Themes | Use Nitro color themes. |
 | No Pending Count | Hides request badges. |
 | Pick Someone | Pick a random chatter. |
 | Precise Timestamps | Rounds timestamps down. |
