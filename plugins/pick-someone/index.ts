@@ -29,15 +29,15 @@ export default plugin({
 					{
 						name: 'pick',
 						description: 'Pick a random person from this chat',
-						option: { name: 'for', description: 'What they are picked for' },
-						async run(value, channel) {
+						options: [{ name: 'for', description: 'What they are picked for' }],
+						async run(values, channel) {
 							const people = await chatters(channel.id)
 							if (!people.length) {
 								toast('Nobody to pick here')
 								return
 							}
 							const name = displayName(people[Math.floor(Math.random() * people.length)])
-							const reason = value.trim()
+							const reason = (values.for ?? '').trim()
 							return noPing(reason ? `🎲 **${name}** — ${reason}` : `🎲 I pick **${name}**`)
 						},
 					},

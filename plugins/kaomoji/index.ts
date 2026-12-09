@@ -21,12 +21,25 @@ export default plugin({
 	start({ cleanup, plugin }) {
 		cleanup(
 			registerCommands(
-				Object.entries(faces).map(([name, face]) => ({
-					name,
-					description: face,
-					option: { name: 'message', description: 'Text to put before it' },
-					run: value => `${value} ${face}`.trim(),
-				})),
+				[
+					{
+						name: 'kaomoji',
+						description: 'Send a kaomoji',
+						options: [
+							{
+								name: 'face',
+								description: 'Which kaomoji',
+								required: true,
+								choices: Object.entries(faces).map(([name, face]) => ({ name: `${name} ${face}`, value: name })),
+							},
+							{ name: 'message', description: 'Text to put before it' },
+						],
+						run: values => {
+							const face = faces[values.face ?? ''] ?? values.face ?? ''
+							return `${values.message ?? ''} ${face}`.trim()
+						},
+					},
+				],
 				error => plugin.reportError(error),
 			),
 		)

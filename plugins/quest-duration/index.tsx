@@ -3,12 +3,10 @@ import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
-import { withName } from '@valenced/modules/finders/filters'
+import { withName, withProps } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
 import { Children, cloneElement, isValidElement } from 'react'
-import { registerCommands } from '../../shared/commands'
 import { settingsPage } from '../../shared/settings'
-import { alert } from '../../shared/ui'
 import type { ReactNode } from 'react'
 
 // Types
@@ -48,6 +46,19 @@ function videoQuests() {
 	})
 }
 
+const label = (quest: VideoQuest) => `Video length: ${clock(quest.seconds)}`
+
+const questIn = (props: any) => videoQuest(props?.quest ?? props?.creative?.quest)
+
+function addItem(result: unknown, quest: VideoQuest) {
+	if (!isValidElement<{ items?: unknown }>(result)) return result
+	const items = result.props.items
+	if (!Array.isArray(items) || !Array.isArray(items[0])) return result
+	if (items[0].some((item: any) => item?.key === 'ported-quest-length')) return result
+	const item = { key: 'ported-quest-length', label: label(quest), action: () => {} }
+	return cloneElement(result, { items: [[...items[0], item], ...items.slice(1)] } as never)
+}
+
 const describe = () => {
 	const quests = videoQuests()
 	return quests.length
@@ -71,7 +82,7 @@ function addRow(result: unknown, quest: VideoQuest) {
 		group.props.children,
 		<ActionSheetRow
 			key="ported-quest-length"
-			label={`Watch time: ${clock(quest.seconds)}`}
+			label={label(quest)}
 			onPress={() => ActionSheetActionCreators.hideActionSheet()}
 		/>,
 	)
@@ -80,37 +91,46 @@ function addRow(result: unknown, quest: VideoQuest) {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
-		let unpatch: (() => void) | undefined
+	start({ cleanup }) {
+		const menus: Array<[string, (result: unknown, quest: VideoQuest) => unknown]> = [
+			['QuestContextMenu', addItem],
+			['QuestDockContextMenuActionSheet', addRow],
+		]
 
-		cleanup(
-			getModules(
-				withName<(props: any) => unknown>('QuestDockContextMenuActionSheet'),
-				found => {
-					const module = found as unknown as { default: (props: any) => unknown }
-					unpatch = instead(module, 'default', (args, original) => {
-						const result = Reflect.apply(original, undefined, args)
-						const props = (args as unknown as [any])[0]
-						const quest = videoQuest(props?.quest ?? props?.creative?.quest)
-						return quest ? addRow(result, quest) : result
-					})
-				},
-				{ returnNamespace: true },
-			),
-			() => unpatch?.(),
-			registerCommands(
-				[
-					{
-						name: 'quests',
-						description: 'Show how long each video quest really is',
-						run: () => alert('ported-quest-length', 'Video quests', describe()),
+		for (const [name, add] of menus) {
+			const patch = (target: any, key: string) =>
+				cleanup(
+					instead(target, key, function (this: unknown, args: any[], original: any) {
+						const result = Reflect.apply(original, this, args)
+						try {
+							const quest = questIn(args[0])
+							return quest ? add(result, quest) : result
+						} catch {
+							return result
+						}
+					}),
+				)
+
+			cleanup(
+				getModules(
+					withProps<{ type: unknown }>('type'),
+					memo => {
+						if ((memo as any)?.type?.name === name) patch(memo, 'type')
 					},
-				],
-				error => plugin.reportError(error),
-			),
-		)
+					{ max: Infinity },
+				),
+				getModules(
+					withName<(props: any) => unknown>(name),
+					found => {
+						const module = found as unknown as { default?: unknown }
+						if (typeof module.default === 'function') patch(module, 'default')
+					},
+					{ returnNamespace: true, max: Infinity },
+				),
+			)
+		}
 	},
-	SettingsComponent: settingsPage({}, [], () => (
+	SettingsComponent: settingsPage({}, [{ type: 'note', text: 'Open the ... menu on any video quest to see its length.' }], () => (
 		<Design.Text variant="text-md/medium">{describe()}</Design.Text>
 	)),
 })

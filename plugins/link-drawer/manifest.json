@@ -4,7 +4,7 @@
 	"name": "Link Drawer",
 	"description": "See a chat's recent links.",
 	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

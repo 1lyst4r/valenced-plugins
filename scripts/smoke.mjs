@@ -69,6 +69,7 @@ function load(name) {
 		'modules/main_tabs_v2/native/you_bar/YouBar.tsx': { default: { type: () => ({ type: 'YouBar', props: {} }) } },
 		'modules/user_profile/native/showUserProfileActionSheet.tsx': { default: args => log.profiles.push(args) },
 	}
+	const rolePill = { default: props => jsx('Pill', { role: props.role, onPress: () => log.requests.push({ method: 'role-menu' }) }) }
 	const questMenu = { default: () => jsx('Sheet', { children: [jsx('RowGroup', { hasIcons: true, children: 'first' })] }) }
 	const modules = {
 		canUserUse: { CLIENT_THEMES: 'themes', canUserUse: () => false },
@@ -93,6 +94,8 @@ function load(name) {
 		sendBotMessage: { sendBotMessage: (_, content) => log.local.push(content) },
 		getBestActiveInputForChannelId: { getBestActiveInputForChannelId: () => ({ insertText: text => log.inserted.push(text) }) },
 		getBuiltInCommands: { getBuiltInCommands: () => [] },
+		type: { type: function QuestContextMenu() { return jsx('Menu', { items: [[{ key: 'first', label: 'first' }]] }) } },
+		CustomStatusSetting: { CustomStatusSetting: { updateSetting: async value => log.requests.push({ method: 'status', value }) }, StatusSetting: {} },
 		relativeTimeRounding: { relativeTimeRounding(rounding) { this.rounding = rounding }, relativeTimeThreshold() {} },
 		maybeAutoUpgradeChannel: { maybeAutoUpgradeChannel: () => true },
 		sendStickers: { sendStickers: () => 'sticker-sent' },
@@ -110,6 +113,8 @@ function load(name) {
 	const findModule = filter => {
 		if (filter.name === 'LongPressMessageActionSheet') return sheet
 		if (filter.name === 'QuestDockContextMenuActionSheet') return questMenu
+		if (filter.name === 'QuestContextMenu') return {}
+		if (filter.name === 'ThemedRolePill') return rolePill
 		if (filter.name === 'RowManager') return rowManager
 		return byProp[filter.props[0]] ?? modules[filter.props[0]]
 	}
@@ -275,6 +280,7 @@ function load(name) {
 		modules,
 		paths,
 		questMenu,
+		rolePill,
 		channel,
 		channels,
 		users,
@@ -303,7 +309,13 @@ function load(name) {
 		run: async (command, value) => {
 			const found = modules.getBuiltInCommands.getBuiltInCommands(1).find(entry => entry.name === command)
 			assert.ok(found, `no command /${command}`)
-			await found.execute(value === undefined ? [] : [{ value }], { channel })
+			const args =
+				value === undefined
+					? []
+					: typeof value === 'string'
+						? [{ name: found.options[0]?.name, value }]
+						: Object.entries(value).map(([name, entry]) => ({ name, value: entry }))
+			await found.execute(args, { channel })
 			await settle()
 		},
 		stop: () => {
@@ -377,20 +389,25 @@ const tests = {
 		t.stores.GuildMemberStore = { getMember: () => ({ roles: ['9'] }), getMembers: () => [{ userId: t.ids.FRIEND, roles: ['9'] }] }
 		t.stores.GuildRoleStore = { getRole: () => ({ id: '9', name: 'Mods' }), getSortedRoles: () => [{ id: '9', name: 'Mods' }] }
 		t.modules.HTTP.HTTP.get = async () => { throw new Error('Missing Permissions') }
-		await t.run('rolemembers', '@mod')
+		const pill = t.rolePill.default({ role: { id: '9', name: 'Mods' }, guildId: t.ids.GUILD })
+		pill.props.onPress()
+		await t.settle()
 		assert.equal(t.log.alerts[0].title, 'Mods (loaded only: 1)')
 		t.log.alerts[0].extraContent.props.children.props.children[0].props.onPress()
 		assert.equal(t.log.profiles[0].userId, t.ids.FRIEND)
+		pill.props.onLongPress()
+		assert.equal(t.log.requests.at(-1).method, 'role-menu')
 		await t.press(t.message(), 'Role Members')
 		assert.equal(t.log.alerts[1].title, 'Whose role?')
 	},
 	async 'quest-duration'(t) {
 		const quest = { config: { messages: { questName: 'Watch it' }, taskConfigV2: { tasks: { WATCH_VIDEO_ON_MOBILE: { target: 185 } } } } }
 		t.stores.QuestsStore = { quests: new Map([['1', quest]]) }
-		await t.run('quests')
-		assert.equal(t.log.alerts[0].extraContent.props.children.props.children, '3:05  Watch it')
 		const tree = t.questMenu.default({ quest })
-		assert.equal(tree.props.children.props.children[1].props.label, 'Watch time: 3:05')
+		assert.equal(tree.props.children.props.children[1].props.label, 'Video length: 3:05')
+		const menu = t.modules.type.type({ quest })
+		assert.equal(menu.props.items[0].at(-1).label, 'Video length: 3:05')
+		assert.equal(t.modules.type.type({}).props.items[0].length, 1)
 	},
 	async 'emoji-pins'(t) {
 		const guild = id => ({ type: 'GUILD', guild: { id } })
@@ -515,7 +532,7 @@ const tests = {
 		assert.equal(t.modules.relativeTimeRounding.rounding(1.9), 1)
 	},
 	async kaomoji(t) {
-		await t.run('happy', 'yay')
+		await t.run('kaomoji', { face: 'happy', message: 'yay' })
 		assert.equal(t.log.sent.at(-1).content, 'yay ヽ(´▽`)/')
 	},
 	async 'quick-mention'(t) {
@@ -600,7 +617,7 @@ const tests = {
 	async 'scheduled-status'(t) {
 		t.set({ schedule: '00:00 Working' })
 		await t.settle()
-		assert.equal(t.log.requests[0].body.custom_status.text, 'Working')
+		assert.equal(t.log.requests[0].value.text, 'Working')
 		await t.settle()
 		assert.equal(t.log.requests.length, 1)
 	},

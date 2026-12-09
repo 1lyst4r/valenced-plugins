@@ -1,6 +1,7 @@
 // Imports
 import { lookupModule } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
+import { Linking } from 'react-native'
 
 // Types
 export interface OutgoingMessage {
@@ -97,4 +98,25 @@ export function rest<T = any>(
 	}>('HTTP')
 	if (!module) return Promise.reject(new Error('Discord HTTP module not found'))
 	return module.HTTP[method](request)
+}
+
+export function openChannel(channelId: string, guildId?: string | null, messageId?: string) {
+	const path = `/channels/${guildId ?? '@me'}/${channelId}${messageId ? `/${messageId}` : ''}`
+	try {
+		const router = findByProps<{ transitionTo(path: string): void }>('transitionToGuild', 'transitionTo')
+		if (router) {
+			router.transitionTo(path)
+			return
+		}
+	} catch {}
+	try {
+		if (!guildId && !messageId) {
+			const channels = findByProps<{ selectPrivateChannel(id: string): void }>('selectPrivateChannel')
+			if (channels) {
+				channels.selectPrivateChannel(channelId)
+				return
+			}
+		}
+	} catch {}
+	Linking.openURL(`https://discord.com${path}`)
 }

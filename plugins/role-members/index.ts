@@ -1,17 +1,23 @@
 // Imports
 import { Stores } from '@valenced/discord/flux'
 import { lookupModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
+import { getModules } from '@valenced/modules/finders'
+import { withName } from '@valenced/modules/finders/filters'
+import { instead } from '@valenced/patcher'
 import { Linking } from 'react-native'
-import { registerCommands } from '../../shared/commands'
 import { findByProps, rest } from '../../shared/modules'
 import { addMessageActions } from '../../shared/sheet'
-import { displayName, UserStore } from '../../shared/stores'
+import { displayName, GuildStore, SelectedChannelStore, ChannelStore, UserStore } from '../../shared/stores'
 import { choose, toast } from '../../shared/ui'
 
 // Types
 interface Role {
 	id: string
 	name: string
+}
+
+interface Pill {
+	default(props: { role?: Role; roleId?: string; guildId?: string }): any
 }
 
 // Variables
@@ -39,6 +45,40 @@ function openProfile(userId: string, guildId: string) {
 		}
 	} catch {}
 	Linking.openURL(`https://discord.com/users/${userId}`)
+}
+
+function guildFor(roleId: string, hint?: string) {
+	const open = ChannelStore().getChannel(SelectedChannelStore().getChannelId() ?? '')?.guild_id
+	const guilds = [hint, open, ...Object.keys(GuildStore().getGuilds())]
+	return guilds.find(guildId => guildId && roleOf(guildId, roleId))
+}
+
+function patchRolePill(module: Pill, onError: (error: string) => void) {
+	return instead(module, 'default', function (args, original) {
+		const pill = Reflect.apply(original, this, args)
+		try {
+			const props = args[0]
+			const roleId = props?.role?.id ?? props?.roleId
+			const press = pill?.props?.onPress
+			if (!roleId || typeof press !== 'function') return pill
+			const guildId = guildFor(roleId, props?.guildId)
+			const role = guildId ? roleOf(guildId, roleId) : undefined
+			if (!guildId || !role) return pill
+
+			return {
+				...pill,
+				props: {
+					...pill.props,
+					onPress: () => {
+						showMembers(guildId, role).catch(e => onError(String(e)))
+					},
+					onLongPress: pill.props.onLongPress ?? press,
+				},
+			}
+		} catch {
+			return pill
+		}
+	})
 }
 
 async function showMembers(guildId: string, role: Role) {
@@ -85,8 +125,17 @@ async function showMembers(guildId: string, role: Role) {
 export default plugin({
 	start({ cleanup, plugin }) {
 		const onError = (error: string) => plugin.reportError(error)
+		let unpatch: (() => void) | undefined
 
 		cleanup(
+			getModules(
+				withName('ThemedRolePill'),
+				module => {
+					unpatch = patchRolePill(module as unknown as Pill, onError)
+				},
+				{ returnNamespace: true },
+			),
+			() => unpatch?.(),
 			addMessageActions(({ message, channel }) => {
 				const guildId = channel.guild_id
 				if (!guildId) return []
@@ -112,31 +161,6 @@ export default plugin({
 					},
 				]
 			}, onError),
-			registerCommands(
-				[
-					{
-						name: 'rolemembers',
-						description: 'List who has a role and open their profiles',
-						option: { name: 'role', description: 'Role name', required: true },
-						async run(value, channel) {
-							const guildId = channel.guild_id
-							const roles: Role[] = guildId
-								? (store('GuildRoleStore')?.getSortedRoles?.(guildId) ?? [])
-								: []
-							const wanted = value.trim().toLowerCase().replace(/^@/, '')
-							const role =
-								roles.find(entry => entry.name.toLowerCase() === wanted) ??
-								roles.find(entry => entry.name.toLowerCase().includes(wanted))
-							if (!guildId || !role) {
-								toast('No role with that name here')
-								return
-							}
-							await showMembers(guildId, role)
-						},
-					},
-				],
-				onError,
-			),
 		)
 	},
 })

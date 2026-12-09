@@ -67,7 +67,8 @@ function applyCorrection(previous: string, correction: string) {
 }
 
 function lastOwnMessage(channelId: string) {
-	const me = UserStore().getCurrentUser().id
+	const me = UserStore().getCurrentUser()?.id
+	if (!me) return
 	const messages = MessageStore().getMessages(channelId)?.toArray() ?? []
 	for (let index = messages.length - 1; index >= 0; index--) {
 		const message = messages[index]!

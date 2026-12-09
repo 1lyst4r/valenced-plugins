@@ -1,6 +1,5 @@
 // Imports
-import { Linking } from 'react-native'
-import { rest } from '../../shared/modules'
+import { openChannel, rest } from '../../shared/modules'
 import { addMessageActions } from '../../shared/sheet'
 import { MessageStore } from '../../shared/stores'
 import { alert } from '../../shared/ui'
@@ -89,10 +88,7 @@ async function show(message: any, channel: Channel) {
 		{
 			text: 'Jump to start',
 			variant: 'primary',
-			onPress: () =>
-				Linking.openURL(
-					`https://discord.com/channels/${channel.guild_id ?? '@me'}/${channel.id}/${chain[0].id}`,
-				),
+			onPress: () => openChannel(channel.id, channel.guild_id, chain[0].id),
 		},
 		{ text: 'Close' },
 	])

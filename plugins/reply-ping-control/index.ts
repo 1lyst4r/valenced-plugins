@@ -30,6 +30,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				const message = payload.message
 				const me = UserStore().getCurrentUser()
 				if (
+					me &&
 					message?.referenced_message?.author?.id === me.id &&
 					message.author?.id !== me.id &&
 					!message.mentions?.some((user: { id: string }) => user.id === me.id)

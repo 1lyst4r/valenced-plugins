@@ -1,5 +1,5 @@
 // Imports
-import { rest } from '../../shared/modules'
+import { findByProps } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 
 // Types
@@ -8,10 +8,19 @@ interface Settings {
 	applied: string
 }
 
+interface ProtoSetting {
+	updateSetting?(value: unknown): unknown
+}
+
 // Variables
 const defaults: Settings = { schedule: '', applied: '' }
 
 // Functions
+function customStatus(): ProtoSetting | undefined {
+	const module = findByProps<Record<string, any>>('CustomStatusSetting', 'StatusSetting')
+	return (module?.CustomStatusSetting ?? module?.default?.CustomStatusSetting) as ProtoSetting | undefined
+}
+
 function current(schedule: string) {
 	const entries = schedule
 		.split('\n')
@@ -42,10 +51,13 @@ export default plugin<{ jsonStorage: Settings }>({
 
 			const key = `${entry.at} ${entry.text}`
 			if (key === applied) return
-			await rest('patch', {
-				url: '/users/@me/settings',
-				body: { custom_status: entry.text ? { text: entry.text } : null },
-			})
+			const setting = customStatus()
+			if (typeof setting?.updateSetting !== 'function') throw new Error('Custom status setting not found')
+			await setting.updateSetting(
+				entry.text
+					? { text: entry.text, emojiId: '0', emojiName: '', expiresAtMs: '0', createdAtMs: String(Date.now()) }
+					: undefined,
+			)
 			await write(jsonStorage, defaults, { applied: key })
 		}
 

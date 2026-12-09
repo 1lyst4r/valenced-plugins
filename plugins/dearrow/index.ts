@@ -48,6 +48,7 @@ export default plugin<{ jsonStorage: Settings }>({
 					.then(response => (response.ok ? (response.json() as Promise<Branding>) : null))
 					.catch(() => null)
 				cache.set(video, result)
+				if (cache.size > 500) cache.delete(cache.keys().next().value!)
 			}
 			return result
 		}

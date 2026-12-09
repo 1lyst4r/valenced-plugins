@@ -1,8 +1,7 @@
 // Imports
 import { Stores } from '@valenced/discord/flux'
-import { Linking } from 'react-native'
 import { registerCommands } from '../../shared/commands'
-import { rest } from '../../shared/modules'
+import { openChannel, rest } from '../../shared/modules'
 import { ChannelStore, displayName, DM, RelationshipStore, UserStore } from '../../shared/stores'
 import { choose, toast } from '../../shared/ui'
 import type { Message } from '../../shared/stores'
@@ -31,7 +30,8 @@ function age(timestamp: unknown) {
 }
 
 async function findWaiting() {
-	const me = UserStore().getCurrentUser().id
+	const me = UserStore().getCurrentUser()?.id
+	if (!me) return { waiting: [] as Waiting[], failed: 1 }
 	const waiting: Waiting[] = []
 	let failed = 0
 
@@ -84,9 +84,7 @@ export default plugin({
 									failed ? 'Unanswered (some DMs skipped)' : 'Unanswered DMs',
 									waiting.map(({ channelId, label }) => ({
 										label,
-										onPress: () => {
-											Linking.openURL(`https://discord.com/channels/@me/${channelId}`)
-										},
+										onPress: () => openChannel(channelId),
 									})),
 								)
 							} finally {

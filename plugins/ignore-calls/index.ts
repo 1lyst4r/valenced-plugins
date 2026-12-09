@@ -22,8 +22,8 @@ export default plugin<{ jsonStorage: Settings }>({
 
 		const handle = <T extends { channelId?: string; ringing?: string[] }>(payload: T) => {
 			const { channelId, ringing } = payload
-			const me = UserStore().getCurrentUser().id
-			if (!channelId) return payload
+			const me = UserStore().getCurrentUser()?.id
+			if (!channelId || !me) return payload
 			if (!ringing?.includes(me)) {
 				declined.delete(channelId)
 				return payload

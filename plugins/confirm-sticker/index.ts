@@ -30,6 +30,7 @@ export default plugin({
 									},
 									{ text: 'Cancel', onPress: () => resolve(undefined) },
 								],
+								() => setTimeout(() => resolve(undefined), 300),
 							)
 						})
 					}),

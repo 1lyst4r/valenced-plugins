@@ -3,7 +3,8 @@ import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { instead } from '@valenced/patcher'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { Linking, ScrollView } from 'react-native'
+import { ScrollView } from 'react-native'
+import { openChannel } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
 import { ChannelStore, channelName, GuildStore, UserStore } from '../../shared/stores'
@@ -36,8 +37,7 @@ const initials = (channelId: string) =>
 		.slice(0, 2)
 
 function open(channelId: string) {
-	const guildId = ChannelStore().getChannel(channelId)?.guild_id ?? '@me'
-	Linking.openURL(`https://discord.com/channels/${guildId}/${channelId}`)
+	openChannel(channelId, ChannelStore().getChannel(channelId)?.guild_id)
 }
 
 function Bar({ storage }: { storage: any }) {
