@@ -442,6 +442,7 @@ const tests = {
 		await t.settle()
 		assert.equal(t.log.alerts[0].title, 'Mods (loaded only: 1)')
 		t.log.alerts[0].extraContent.props.children.props.children[0].props.onPress()
+		await t.settle()
 		assert.equal(t.log.profiles[0].userId, t.ids.FRIEND)
 		pill.props.onLongPress()
 		assert.equal(t.log.requests.at(-1).method, 'role-menu')
@@ -494,6 +495,7 @@ const tests = {
 		const rows = t.log.alerts[0].extraContent.props.children.props.children
 		assert.equal(rows.length, 2)
 		rows[1].props.onPress()
+		await t.settle()
 		assert.equal(t.log.sent.at(-1).channelId, 'dm')
 		assert.equal(t.log.sent.at(-1).content, 'look\nhttps://cdn.discordapp.com/a.png')
 	},
@@ -547,6 +549,7 @@ const tests = {
 		const rows = t.log.alerts[0].extraContent.props.children.props.children
 		assert.deepEqual([...rows.map(row => row.props.label)], ['example.com/a · pal', 'example.com/b · pal'])
 		rows[0].props.onPress()
+		await t.settle()
 		assert.equal(t.log.alerts[1].extraContent.props.children.props.children, 'https://example.com/a')
 	},
 	async 'reply-ping-control'(t) {

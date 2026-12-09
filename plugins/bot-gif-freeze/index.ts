@@ -25,6 +25,11 @@ const GIF = /\.gif(?:$|\?)/i
 const PROXY = /^https:\/\/(?:media\.discordapp\.net|images-ext-\d+\.discordapp\.net)\//
 
 // Functions
+function remember(set: Set<string>, id: string) {
+	set.add(id)
+	if (set.size > KEEP * 4) set.delete(set.values().next().value!)
+}
+
 const still = (url: string) =>
 	`${url}${url.endsWith('?') || url.endsWith('&') ? '' : url.includes('?') ? '&' : '?'}format=png`
 
@@ -64,7 +69,7 @@ export default plugin({
 
 		function freeze(message?: ApiMessage) {
 			if (!message?.id || playing.has(message.id)) return
-			if (message.author?.bot || message.webhook_id) bots.add(message.id)
+			if (message.author?.bot || message.webhook_id) remember(bots, message.id)
 			if (!bots.has(message.id)) return
 
 			const original: Original = { ...frozen.get(message.id), channelId: message.channel_id }
@@ -91,7 +96,7 @@ export default plugin({
 		function play(id: string) {
 			const original = frozen.get(id)
 			if (!original) return
-			playing.add(id)
+			remember(playing, id)
 			frozen.delete(id)
 			const message: Record<string, unknown> = { id, channel_id: original.channelId }
 			if (original.attachments) message.attachments = original.attachments

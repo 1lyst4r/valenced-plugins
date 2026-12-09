@@ -87,7 +87,11 @@ export default plugin({
 		cleanup(
 			getModules(withProps<MessageActions>('sendMessage', 'receiveMessage'), actions => {
 				unpatch = safeInstead(actions, 'sendMessage', function (args, original) {
-					const send = () => Reflect.apply(original, this, args)
+					let sent = false
+					const send = () => {
+						sent = true
+						return Reflect.apply(original, this, args)
+					}
 
 					try {
 						const [channelId, message, , options] = args as unknown as [
@@ -109,6 +113,7 @@ export default plugin({
 						return Promise.resolve()
 					} catch (e) {
 						plugin.reportError(`Typo Fix failed: ${getErrorStack(e)}`)
+						if (sent) throw e
 						return send()
 					}
 				})

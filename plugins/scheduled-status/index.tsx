@@ -97,15 +97,11 @@ export default plugin<{ jsonStorage: Settings }>({
 
 			const add = () =>
 				pickTime('ported-status-time', 'Change at', time =>
-					setTimeout(
-						() =>
-							prompt('ported-status-text', `Status at ${time}`, '', text => {
-								const [hours, minutes] = time.split(':').map(Number)
-								const at = hours! * 60 + minutes!
-								save([...entries.filter(entry => entry.at !== at), { at, text: text.trim().slice(0, 128) }])
-							}),
-						300,
-					),
+					prompt('ported-status-text', `Status at ${time}`, '', text => {
+						const [hours, minutes] = time.split(':').map(Number)
+						const at = hours! * 60 + minutes!
+						save([...entries.filter(entry => entry.at !== at), { at, text: text.trim().slice(0, 128) }])
+					}),
 				)
 
 			const remove = (at: number) =>

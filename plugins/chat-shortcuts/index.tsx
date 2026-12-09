@@ -1,9 +1,9 @@
 // Imports
 import { Design } from '@valenced/discord/design'
-import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { safeInstead } from '../../shared/patch'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { ScrollView } from 'react-native'
+import { onModule } from '../../shared/dmrow'
 import { openChannel } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
@@ -111,7 +111,8 @@ export default plugin<{ jsonStorage: Settings }>({
 		let unpatch: (() => void) | undefined
 
 		cleanup(
-			getModuleWithImportedPath<any>(YOU_BAR, module => {
+			onModule(YOU_BAR, (module: any) => {
+				if (unpatch) return
 				const memo = typeof module?.default?.type === 'function'
 				if (!memo && typeof module?.default !== 'function') return
 				unpatch = safeInstead(memo ? module.default : module, memo ? 'type' : 'default', function (this: unknown, args: any[], original: any) {
@@ -152,6 +153,6 @@ export default plugin<{ jsonStorage: Settings }>({
 	},
 	SettingsComponent: settingsPage(defaults, [
 		{ type: 'note', text: 'Hold any message to add a shortcut to its channel or DM. Shortcuts sit above the bar with your name. Hold one to remove it.' },
-		{ type: 'switch', key: 'collapsed', label: 'Start collapsed' },
+		{ type: 'switch', key: 'collapsed', label: 'Collapse the bar' },
 	]),
 })

@@ -67,7 +67,7 @@ function openPicker() {
 
 function KaomojiIcon({ color }: { color?: string }) {
 	return (
-		<Design.Text variant="text-md/bold" style={color ? { color } : undefined}>
+		<Design.Text variant="text-md/bold" style={typeof color === 'string' ? { color } : undefined}>
 			ツ
 		</Design.Text>
 	)

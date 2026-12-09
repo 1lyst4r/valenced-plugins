@@ -23,6 +23,7 @@ const defaults: Settings = { quotes: [] }
 // Functions
 const format = (quote: Quote) =>
 	`${quote.text
+		.slice(0, 1800)
 		.split('\n')
 		.map(line => `> ${line}`)
 		.join('\n')}\n— ${quote.author}`

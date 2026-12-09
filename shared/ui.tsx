@@ -71,7 +71,7 @@ export function choose(
 								label={option.label}
 								onPress={() => {
 									AlertActionCreators.dismissAlert(key)
-									option.onPress()
+									setTimeout(() => option.onPress(), 300)
 								}}
 							/>
 						))}

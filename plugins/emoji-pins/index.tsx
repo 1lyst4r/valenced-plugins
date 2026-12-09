@@ -1,7 +1,7 @@
 // Imports
 import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
-import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
+import { onModule } from '../../shared/dmrow'
 import { safeInstead } from '../../shared/patch'
 import { read, settingsPage, write } from '../../shared/settings'
 import { GuildStore } from '../../shared/stores'
@@ -42,8 +42,8 @@ export default plugin<{ jsonStorage: Settings }>({
 		let unpatch: (() => void) | undefined
 
 		cleanup(
-			getModuleWithImportedPath<any>(UTILS, module => {
-				if (typeof module?.useEmojiCategories !== 'function') return
+			onModule(UTILS, (module: any) => {
+				if (unpatch || typeof module?.useEmojiCategories !== 'function') return
 				unpatch = safeInstead(module, 'useEmojiCategories', function (this: unknown, args: any[], original: any) {
 					const categories = Reflect.apply(original, this, args)
 					if (!Array.isArray(categories)) return categories
