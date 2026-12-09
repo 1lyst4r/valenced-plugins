@@ -9,7 +9,9 @@
 		"build": "node scripts/setup.mjs && valenced-plugin build",
 		"package": "npm run build && node scripts/package.mjs",
 		"repo": "npm run package && node scripts/repo.mjs",
-    "serve": "valenced-plugin serve",
+		"serve": "valenced-plugin serve",
+		"plan-releases": "valenced-plugin plan-releases --plugins-dir plugins",
+		"generate-index": "valenced-plugin generate-index",
 		"test": "npm run typecheck && npm run build && node scripts/smoke.mjs"
 	},
 	"dependencies": {
