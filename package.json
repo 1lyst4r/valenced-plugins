@@ -1,0 +1,39 @@
+{
+	"name": "valenced-plugins",
+	"private": true,
+	"type": "module",
+	"license": "GPL-3.0-or-later",
+	"scripts": {
+		"setup": "node scripts/setup.mjs",
+		"typecheck": "node scripts/typecheck.mjs",
+		"build": "node scripts/setup.mjs && valenced-plugin build",
+		"package": "npm run build && node scripts/package.mjs",
+		"repo": "npm run package && node scripts/repo.mjs",
+    "serve": "valenced-plugin serve",
+		"test": "npm run typecheck && npm run build && node scripts/smoke.mjs"
+	},
+	"dependencies": {
+		"@valenced/plugin-cli": "https://codeload.github.com/Valenced/valenced-plugin-cli/tar.gz/9ea9f9bfc91319e2b18c6b1c9ac0b993f8600c1d",
+		"@valenced/themes-api": "https://codeload.github.com/Valenced/valenced-themes-types/tar.gz/f329610cc80004417564c8058249b957631b32b0",
+		"@valenced/types": "https://codeload.github.com/Valenced/valenced-types/tar.gz/c67dd726d1ec28b38d8ac93862fdd3b6029b1d29",
+		"fflate": "^0.8.3"
+	},
+	"devDependencies": {
+		"@types/node": "^26.4.1",
+		"@types/react": "^19.2.18",
+		"react-native": "0.81.6",
+		"typescript": "^7.0.2"
+	},
+	"overrides": {
+		"@react-native/community-cli-plugin": "npm:dry-uninstall",
+		"@react-native/codegen": "npm:dry-uninstall",
+		"babel-jest": "npm:dry-uninstall",
+		"babel-plugin-syntax-hermes-parser": "npm:dry-uninstall",
+		"hermes-compiler": "npm:dry-uninstall",
+		"jsc-android": "npm:dry-uninstall",
+		"react-devtools-core": "npm:dry-uninstall",
+		"recyclerlistview": "npm:dry-uninstall",
+		"react-native-gesture-handler": "npm:dry-uninstall",
+		"react-native-screens": "npm:dry-uninstall"
+	}
+}

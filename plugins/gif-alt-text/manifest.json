@@ -1,0 +1,22 @@
+{
+	"format": 1,
+	"id": "1lyst4r.gif-alt-text",
+	"name": "GIF Alt Text",
+	"description": "Adds alt text to GIFs.",
+	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"contributors": [
+		"Vencord contributors (https://github.com/Vendicated/Vencord)"
+	],
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"format": 1,
+	"id": "1lyst4r.copy-user-info",
+	"name": "Copy User Info",
+	"description": "Copy user links and IDs.",
+	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"contributors": [
+		"Vencord contributors (https://github.com/Vendicated/Vencord)",
+		"Equicord contributors (https://github.com/Equicord/Equicord)"
+	],
+	"version": "1.0.1",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

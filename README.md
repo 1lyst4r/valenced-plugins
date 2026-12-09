@@ -46,4 +46,14 @@ https://1lyst4r.github.io/valenced-plugins/
 | Unindent | Trims code block indents. |
 | Unit Converter | Converts units in messages. |
 | Unsuppress Embeds | Hide or restore embeds. |
+
 GPL-3.0-or-later.
+
+## Build
+
+```
+npm install
+npm test
+```
+
+Pushing to `main` builds the plugins and publishes new versions to the `gh-pages` branch. Bump `version` in a plugin's `manifest.json` to release an update.

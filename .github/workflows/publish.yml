@@ -1,0 +1,52 @@
+name: Publish plugins
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/**'
+      - 'shared/**'
+      - 'repo.config.json'
+      - 'package.json'
+      - 'scripts/**'
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pool
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: node scripts/package.mjs
+
+      - run: node scripts/publish.mjs pool
+
+      - name: Push to gh-pages
+        working-directory: pool
+        run: |
+          git config user.name 1lyst4r
+          git config user.email 176553285+1lyst4r@users.noreply.github.com
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish plugins"
+          git push

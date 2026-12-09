@@ -1,0 +1,22 @@
+{
+	"format": 1,
+	"id": "1lyst4r.dm-streaks",
+	"name": "DM Streaks",
+	"description": "Tracks DM streaks.",
+	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"contributors": [
+		"Equicord contributors (https://github.com/Equicord/Equicord)"
+	],
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
