@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.dm-streaks",
+	"name": "DM Streaks",
+	"description": "Shows a 🔥 streak next to friends in your DM list for every day in a row you both send a message.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.1.1",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.dearrow",
+	"name": "DeArrow",
+	"description": "Replaces clickbait YouTube titles and thumbnails in link previews with ones written by the DeArrow community.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.3",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

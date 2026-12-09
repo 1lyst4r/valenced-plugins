@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.ignore-calls",
+	"name": "Ignore Calls",
+	"description": "Incoming calls stop ringing. Choose Always Ring in someone’s profile ⋯ menu to let their calls through.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.1.1",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

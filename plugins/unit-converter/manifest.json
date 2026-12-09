@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.unit-converter",
+	"name": "Unit Converter",
+	"description": "Shows metric or imperial conversions under messages that mention miles, pounds, °F and more.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.2",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.emoji-pins",
+	"name": "Emoji Server Pins",
+	"description": "Pin servers so their emojis come first in the emoji picker. Hold a server in your server list to pin it.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.1.1",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

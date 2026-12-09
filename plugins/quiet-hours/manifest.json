@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.quiet-hours",
+	"name": "Quiet Hours",
+	"description": "Mutes the servers you pick during the hours you set and unmutes them afterwards.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.1.1",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
