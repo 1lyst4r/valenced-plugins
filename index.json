@@ -274,55 +274,6 @@
         }
       }
     },
-    "1lyst4r.clean-forward": {
-      "name": "Clean Forward",
-      "description": "Send a copy of any message to another channel or DM, without the Forwarded label.",
-      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "channels": {
-        "latest": "1.0.2"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.clean-forward@1.0.0.zip",
-          "sha256": "4444d378e54cb87f22a69a1ac9ab0e4db0f1edac756826c8d74dbd50067d0f4e",
-          "size": 2933,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        },
-        "1.0.1": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.clean-forward@1.0.1.zip",
-          "sha256": "d364effc849d679bb8a857c09af7e13fe566b189ef0d4e6ac6e0de392b13019d",
-          "size": 3167,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        },
-        "1.0.2": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.clean-forward@1.0.2.zip",
-          "sha256": "8817720503d95eb295e11c5306aac37238bb7199f89213027f69c2316e0823f2",
-          "size": 3210,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
     "1lyst4r.confirm-sticker": {
       "name": "Confirm Sticker",
       "description": "Asks before a sticker is sent, so a slip of the finger never sends one by accident.",
@@ -932,55 +883,6 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.link-drawer@1.0.4.zip",
           "sha256": "9428e71714366a7dbb610a982efcc8549dfb9e6ff72739d62c35935b3017e6a7",
           "size": 3198,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
-    "1lyst4r.message-count": {
-      "name": "Message Count",
-      "description": "Hold someone’s message to see how many messages they have sent in that server or DM.",
-      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "channels": {
-        "latest": "1.0.2"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.message-count@1.0.0.zip",
-          "sha256": "0163ddede6df0c7cff8aacd3d62b0b965b2c47657ac8b62bdef86adb3e8ae47f",
-          "size": 2637,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        },
-        "1.0.1": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.message-count@1.0.1.zip",
-          "sha256": "d9fa9d5f0f2cdc3567912155179645d92794e834fa72ba42f5618547c60fd76c",
-          "size": 2807,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        },
-        "1.0.2": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.message-count@1.0.2.zip",
-          "sha256": "05b13a226d93fd231af7f35ea897d6bebe2eab1e941ec11af2cb094b102b3667",
-          "size": 2855,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
