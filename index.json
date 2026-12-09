@@ -870,10 +870,10 @@
     },
     "1lyst4r.link-drawer": {
       "name": "Link Drawer",
-      "description": "Hold a message or use /links to see every link posted in the last 100 messages of a channel.",
+      "description": "Type /links to see every link posted in the last 100 messages of a channel.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
         "1.0.0": {
@@ -919,6 +919,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.link-drawer@1.0.3.zip",
           "sha256": "1fa455bbe5878b16b4dbd3ad4351c4968e03e649abf14c08072bdd7552be9a50",
           "size": 3884,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.4": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.link-drawer@1.0.4.zip",
+          "sha256": "9428e71714366a7dbb610a982efcc8549dfb9e6ff72739d62c35935b3017e6a7",
+          "size": 3198,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -1701,7 +1714,7 @@
       "description": "Hold a message to remove its link previews, or bring back previews that were removed.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.1"
+        "latest": "1.2.0"
       },
       "versions": {
         "1.0.1": {
@@ -1734,6 +1747,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unsuppress-embeds@1.1.1.zip",
           "sha256": "74f38dc8afaa5f67d5634d67a2d5a2894688b6119c49cc69e31d5d86da50fa67",
           "size": 2371,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.2.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unsuppress-embeds@1.2.0.zip",
+          "sha256": "dc4c39d28336c877b4ab9ab0931ba324edda5f95d38f53958496ed4b303ceef0",
+          "size": 2632,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
