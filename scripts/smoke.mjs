@@ -495,6 +495,18 @@ const tests = {
 		await t.run('jar')
 		assert.equal(t.log.toasts.at(-1), 'Your quote jar is empty')
 	},
+	async 'clean-forward'(t) {
+		t.channels.dm = { id: 'dm', type: 1, recipients: [t.ids.FRIEND] }
+		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => ['dm'] }
+		t.emit('CHANNEL_SELECT', { channelId: t.ids.CHANNEL })
+		await t.press(t.message({ content: 'look', attachments: [{ url: 'https://cdn.discordapp.com/a.png' }] }), 'Clean Forward')
+		const rows = t.log.alerts[0].extraContent.props.children.props.children
+		assert.equal(rows.length, 2)
+		rows[1].props.onPress()
+		await t.settle()
+		assert.equal(t.log.sent.at(-1).channelId, 'dm')
+		assert.equal(t.log.sent.at(-1).content, 'look\nhttps://cdn.discordapp.com/a.png')
+	},
 	async 'reply-chain'(t) {
 		const first = t.message({ id: '400000000000000001', content: 'one' })
 		const second = t.message({ id: '400000000000000002', content: 'two', messageReference: { message_id: first.id, channel_id: t.ids.CHANNEL } })
@@ -516,6 +528,21 @@ const tests = {
 		own.content = 'on my wya'
 		t.send('way*')
 		assert.equal(t.log.sent.at(-1).content, 'on my way')
+	},
+	async 'message-count'(t) {
+		t.modules.HTTP.HTTP.get = async request => {
+			t.log.requests.push(request)
+			return { ok: true, status: 200, body: { total_results: 4213 } }
+		}
+		const menu = () => t.paths['modules/user_profile/native/UserProfileOverflowMenu.tsx'].default({ user: { id: t.ids.FRIEND } })
+		const items = () => menu().props.children.props.items[0]
+		assert.ok(!items().some(item => item.label === 'Message Count'))
+		t.stores.SelectedChannelStore.getChannelId = () => t.ids.CHANNEL
+		items().at(-1).action()
+		await t.settle()
+		assert.match(t.log.requests[0].url, /guilds\/\d+\/messages\/search/)
+		assert.equal(t.log.requests[0].query.author_id, t.ids.FRIEND)
+		assert.match(t.log.alerts[0].extraContent.props.children.props.children, /4.?213 messages in Server/)
 	},
 	async 'bot-gif-freeze'(t) {
 		const proxy = 'https://media.discordapp.net/attachments/1/2/a.gif?ex=1&'
