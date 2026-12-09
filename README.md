@@ -55,5 +55,3 @@ GPL-3.0-or-later.
 npm install
 npm test
 ```
-
-Pushing to `main` builds the plugins and publishes new versions to the `gh-pages` branch. Bump `version` in a plugin's `manifest.json` to release an update.
