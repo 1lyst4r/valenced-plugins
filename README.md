@@ -4,8 +4,6 @@
 https://1lyst4r.github.io/valenced-plugins/
 ```
 
-**Beta:** most of these have not been tested on a phone yet.
-
 | Plugin | What it does |
 |---|---|
 | Attachment Names | Copy attachment file names |
