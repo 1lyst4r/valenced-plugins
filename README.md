@@ -20,7 +20,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | GIF Alt Text | Adds alt text to GIFs. |
 | Ignore Activities | Hide chosen activities. |
 | Ignore Calls | Silence incoming calls. |
-| Kaomoji | A /kaomoji command. |
+| Kaomoji | Kaomoji in the chat bar. |
 | Left on Read | Find unanswered DMs. |
 | Link Drawer | See a chat's recent links. |
 | Message Count | Count someone's messages. |

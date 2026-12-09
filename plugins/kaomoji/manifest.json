@@ -2,12 +2,12 @@
 	"format": 1,
 	"id": "1lyst4r.kaomoji",
 	"name": "Kaomoji",
-	"description": "A /kaomoji command.",
+	"description": "Kaomoji in the chat bar.",
 	"author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
 	"contributors": [
 		"Suncord contributors (https://github.com/verticalsync/Suncord)"
 	],
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

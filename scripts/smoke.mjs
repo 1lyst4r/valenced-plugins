@@ -75,7 +75,28 @@ function load(name) {
 		'modules/emoji_picker/EmojiPickerUtils.tsx': { useEmojiCategories: () => [] },
 		'modules/main_tabs_v2/native/you_bar/YouBar.tsx': { default: { type: () => ({ type: 'YouBar', props: {} }) } },
 		'modules/user_profile/native/showUserProfileActionSheet.tsx': { default: args => log.profiles.push(args) },
+		'modules/main_tabs_v2/native/tabs/messages/items/channel/MessagesItemChannelContent.tsx': {
+			default: () =>
+				jsx('Row', {
+					children: [
+						jsx('NameBox', { style: [{ flexDirection: 'row' }, { flex: 1, minWidth: 0 }], children: [jsx('Name', {}), jsx('Tag', {})] }),
+						jsx('Time', {}),
+					],
+				}),
+		},
+		'modules/main_tabs_v2/native/channel/header/PrivateChannelButtons.tsx': { default: { type: () => jsx('Buttons', { children: jsx('Call', {}) }) } },
+		'modules/chat_input/native/action_buttons/ChatInputRightActions.tsx': {
+			default: { type: () => jsx('Right', { children: jsx('Row', { children: [jsx('Emoji', {})] }) }) },
+		},
+		'modules/chat_input/native/action_buttons/ChatInputActionButton.tsx': { default: 'ActionButton' },
 	}
+	const ROW = 'modules/main_tabs_v2/native/tabs/messages/items/channel/MessagesItemChannelContent.tsx'
+	const HEADER = 'modules/main_tabs_v2/native/channel/header/PrivateChannelButtons.tsx'
+	const RIGHT = 'modules/chat_input/native/action_buttons/ChatInputRightActions.tsx'
+	const dmRow = channelId => paths[ROW].default({ channel: { id: channelId } })
+	const dmHeader = channelId => paths[HEADER].default.type({ channelId })
+	const chatBar = () => paths[RIGHT].default.type({})
+	const inner = element => element.type(element.props)
 	const rolePill = { default: props => jsx('Pill', { role: props.role, onPress: () => log.requests.push({ method: 'role-menu' }) }) }
 	const questMenu = { default: () => jsx('Sheet', { children: [jsx('RowGroup', { hasIcons: true, children: 'first' })] }) }
 	const modules = {
@@ -246,6 +267,7 @@ function load(name) {
 		plugin: options => options,
 		console: { log() {}, warn: text => log.errors.push(text) },
 		setTimeout: callback => timers.push(callback),
+		clearTimeout() {},
 		btoa,
 		fetch: async url => {
 			log.fetches.push(url)
@@ -291,6 +313,10 @@ function load(name) {
 		stores: Stores,
 		modules,
 		paths,
+		dmRow,
+		dmHeader,
+		chatBar,
+		inner,
 		questMenu,
 		rolePill,
 		channel,
@@ -378,11 +404,14 @@ const tests = {
 			const author = request.url.includes(ids[0]) ? t.ids.FRIEND : t.ids.ME
 			return { body: [{ type: 0, content: 'you there?', timestamp: new Date(Date.now() - 7200000).toISOString(), author: { id: author } }] }
 		}
-		const running = t.run('unanswered')
 		await t.settle()
-		await running
-		const rows = t.log.alerts[0].extraContent.props.children.props.children
-		assert.deepEqual([...rows.map(row => row.props.label)], ['Pal (2h): you there?'])
+		assert.deepEqual(Object.keys(t.jsonStorage.cache.waiting), [ids[0]])
+		const mark = t.dmRow(ids[0]).props.children[0].props.children[1]
+		assert.equal(t.inner(mark).props.children, 'Unanswered')
+		assert.equal(t.inner(t.dmRow(ids[1]).props.children[0].props.children[1]), null)
+		t.emit('MESSAGE_CREATE', { message: { channel_id: ids[0], author: { id: t.ids.ME } } })
+		assert.deepEqual(Object.keys(t.jsonStorage.cache.waiting), [])
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'pick-someone'(t) {
 		t.modules.HTTP.HTTP.get = async () => ({ body: [{ author: { id: t.ids.FRIEND } }, { author: { id: '9', bot: true } }] })
@@ -548,8 +577,15 @@ const tests = {
 		assert.equal(t.modules.relativeTimeRounding.rounding(1.9), 1)
 	},
 	async kaomoji(t) {
-		await t.run('kaomoji', { face: 'happy', message: 'yay' })
-		assert.equal(t.log.sent.at(-1).content, 'yay ヽ(´▽`)/')
+		t.stores.SelectedChannelStore.getChannelId = () => t.ids.CHANNEL
+		const button = t.inner(t.chatBar().props.children.props.children[0])
+		assert.equal(button.type, 'ActionButton')
+		button.props.onPress()
+		const faces = t.log.alerts[0].extraContent.props.children
+		faces[2].type(faces[2].props).props.onPress()
+		assert.equal(t.log.inserted[0], 'ヽ(´▽`)/ ')
+		faces[0].type(faces[0].props).props.onLongPress()
+		assert.equal(t.log.sent.at(-1).content, '＞﹏＜')
 	},
 	async 'repeat-message'(t) {
 		await t.press(t.message(), 'Send Again')
@@ -591,6 +627,10 @@ const tests = {
 		t.channels.dm = { id: 'dm', type: 1, recipients: [t.ids.FRIEND] }
 		for (const id of [t.ids.ME, t.ids.FRIEND]) t.emit('MESSAGE_CREATE', { message: { channel_id: 'dm', author: { id } } })
 		assert.equal(t.jsonStorage.cache.streaks[t.ids.FRIEND].count, 1)
+		const flame = t.dmRow('dm').props.children[0].props.children[1]
+		assert.equal(t.inner(flame).props.children, '🔥1')
+		assert.equal(t.inner(t.dmHeader('dm').props.children[0]).props.children, '🔥1')
+		assert.equal(t.dmRow('other').props.children[0].props.children.length, 2)
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'friend-invites'(t) {

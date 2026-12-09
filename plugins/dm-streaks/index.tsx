@@ -1,6 +1,7 @@
 // Imports
 import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { Design } from '@valenced/discord/design'
+import { addToDmHeader, addToDmRow } from '../../shared/dmrow'
 import { read, settingsPage, write } from '../../shared/settings'
 import { ChannelStore, displayName, DM, UserStore } from '../../shared/stores'
 import { toast } from '../../shared/ui'
@@ -27,11 +28,45 @@ const today = () => {
 	return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
 }
 
+function activeStreak(streaks: Record<string, Streak>, userId: string) {
+	const streak = streaks[userId]
+	return streak?.count && streak.last >= today() - 1 ? streak : undefined
+}
+
+function Flame({ storage, userId, size }: { storage: any; userId: string; size: 'sm' | 'md' }) {
+	storage.use()
+	const streak = activeStreak(read(storage, defaults).streaks, userId)
+	if (!streak) return null
+	const waiting = streak.last < today()
+
+	return (
+		<Design.Text
+			variant={size === 'sm' ? 'text-xs/semibold' : 'text-sm/semibold'}
+			color={waiting ? 'text-muted' : 'text-normal'}
+			accessibilityLabel={`${streak.count} day streak${waiting ? ', not kept today yet' : ''}`}
+			style={{ marginHorizontal: 4 }}
+		>
+			{`🔥${streak.count}${waiting ? '⌛' : ''}`}
+		</Design.Text>
+	)
+}
+
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage }) {
+		const friendIn = (channelId: string) => {
+			const channel = ChannelStore().getChannel(channelId)
+			return channel?.type === DM ? channel.recipients?.[0] : undefined
+		}
+		const flame = (size: 'sm' | 'md') => (channelId: string) => {
+			const userId = friendIn(channelId)
+			return userId ? <Flame key="ported-streak" storage={jsonStorage} userId={userId} size={size} /> : null
+		}
+
 		cleanup(
+			addToDmRow(flame('sm')),
+			addToDmHeader(flame('md')),
 			onFluxEventDispatched<{ message?: any; optimistic?: boolean }>('MESSAGE_CREATE', payload => {
 				const { message, optimistic } = payload
 				if (optimistic || !message?.author) return payload
@@ -62,7 +97,7 @@ export default plugin<{ jsonStorage: Settings }>({
 	},
 	SettingsComponent: settingsPage(
 		defaults,
-		[{ type: 'note', text: 'A day counts when you both send a message. Counting starts when the plugin is installed.' }],
+		[{ type: 'note', text: 'Streaks show as 🔥 next to names in your DM list and at the top of the chat. ⌛ means nobody kept it going today yet. A day counts when you both send a message.' }],
 		({ values }) => {
 			const { TableRow, TableRowGroup, Text } = Design
 			const day = today()
