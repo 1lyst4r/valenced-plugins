@@ -84,7 +84,7 @@ export default plugin({
 				[
 					{
 						name: 'links',
-						description: 'Show recent links in this chat, only to you',
+						description: 'Show recent links in this channel, only to you',
 						run: (_, channel) => show(channel),
 					},
 				],

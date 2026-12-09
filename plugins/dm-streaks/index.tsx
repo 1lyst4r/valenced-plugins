@@ -97,7 +97,7 @@ export default plugin<{ jsonStorage: Settings }>({
 	},
 	SettingsComponent: settingsPage(
 		defaults,
-		[{ type: 'note', text: 'Streaks show as 🔥 next to names in your DM list and at the top of the chat. ⌛ means nobody kept it going today yet. A day counts when you both send a message.' }],
+		[{ type: 'note', text: 'Streaks show as 🔥 next to names in your DM list and at the top of the DM. ⌛ means nobody kept it going today yet. A day counts when you both send a message.' }],
 		({ values }) => {
 			const { TableRow, TableRowGroup, Text } = Design
 			const day = today()

@@ -28,7 +28,7 @@ export default plugin({
 				[
 					{
 						name: 'pick',
-						description: 'Pick a random person from this chat',
+						description: 'Pick a random person from this channel',
 						options: [{ name: 'for', description: 'What they are picked for' }],
 						async run(values, channel) {
 							const people = await chatters(channel.id)

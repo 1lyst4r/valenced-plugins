@@ -1,7 +1,7 @@
 // Imports
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
-import { instead } from '@valenced/patcher'
+import { safeInstead } from './patch'
 import { getErrorStack } from '@valenced/utils/error'
 import { sendText } from './modules'
 import type { Channel } from './stores'
@@ -105,7 +105,7 @@ export function registerCommands(
 	const unsubscribe = getModules(withProps<BuiltIns>('getBuiltInCommands'), module => {
 		const lists = new WeakMap<object, unknown[]>()
 		unpatches.push(
-			instead(module, 'getBuiltInCommands', function (args, original) {
+			safeInstead(module, 'getBuiltInCommands', function (args, original) {
 				const result = Reflect.apply(original, this, args)
 				if (!Array.isArray(result)) return result
 

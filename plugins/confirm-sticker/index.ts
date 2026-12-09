@@ -1,7 +1,7 @@
 // Imports
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
-import { instead } from '@valenced/patcher'
+import { safeInstead } from '../../shared/patch'
 import { channelName } from '../../shared/stores'
 import { alert } from '../../shared/ui'
 
@@ -16,7 +16,7 @@ export default plugin({
 		cleanup(
 			getModules(withProps<Stickers>('sendStickers'), module => {
 				cleanup(
-					instead(module, 'sendStickers', function (args, original) {
+					safeInstead(module, 'sendStickers', function (args, original) {
 						return new Promise(resolve => {
 							alert(
 								'ported-confirm-sticker',

@@ -12,7 +12,8 @@
 		"serve": "valenced-plugin serve",
 		"plan-releases": "valenced-plugin plan-releases --plugins-dir plugins",
 		"generate-index": "valenced-plugin generate-index",
-		"test": "npm run typecheck && npm run build && node scripts/smoke.mjs"
+		"test": "npm run typecheck && npm run build && node scripts/smoke.mjs",
+		"readme": "node scripts/readme.mjs"
 	},
 	"dependencies": {
 		"@valenced/plugin-cli": "https://codeload.github.com/Valenced/valenced-plugin-cli/tar.gz/9ea9f9bfc91319e2b18c6b1c9ac0b993f8600c1d",

@@ -28,7 +28,7 @@ const faces: Record<string, string> = {
 function pick(face: string, sendNow: boolean) {
 	const channelId = SelectedChannelStore().getChannelId()
 	AlertActionCreators.dismissAlert(KEY)
-	if (!channelId) return toast('Open a chat first')
+	if (!channelId) return toast('Open a channel or DM first')
 	if (sendNow || !insertIntoInput(channelId, `${face} `)) sendText(channelId, face)
 }
 

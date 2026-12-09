@@ -86,7 +86,7 @@ export default plugin<{ jsonStorage: Settings }>({
 	},
 	SettingsComponent: settingsPage(
 		defaults,
-		[{ type: 'note', text: 'Long-press a message to add it. Send /jar to post a random one.' }],
+		[{ type: 'note', text: 'Hold a message to add it. Send /jar to post a random one.' }],
 		({ storage, values }) => {
 			const { TableRow, TableRowGroup, Text } = Design
 			if (!values.quotes.length)

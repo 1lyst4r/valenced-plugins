@@ -1,7 +1,7 @@
 // Imports
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
-import { instead } from '@valenced/patcher'
+import { safeInstead } from '../../shared/patch'
 import { getErrorStack } from '@valenced/utils/error'
 import { MessageStore, UserStore } from '../../shared/stores'
 import { toast } from '../../shared/ui'
@@ -86,7 +86,7 @@ export default plugin({
 
 		cleanup(
 			getModules(withProps<MessageActions>('sendMessage', 'receiveMessage'), actions => {
-				unpatch = instead(actions, 'sendMessage', function (args, original) {
+				unpatch = safeInstead(actions, 'sendMessage', function (args, original) {
 					const send = () => Reflect.apply(original, this, args)
 
 					try {

@@ -51,14 +51,14 @@ export default plugin<{ jsonStorage: Settings }>({
 		{
 			type: 'switch',
 			key: 'noPingOnMyReplies',
-			label: "Don't ping when I reply",
+			label: "Turn off the mention when I reply",
 			subLabel: 'Replies start with the mention turned off.',
 		},
 		{
 			type: 'switch',
 			key: 'pingMeOnReplies',
-			label: 'Treat replies to me as pings',
-			subLabel: 'Highlights replies to your messages even when the sender turned the ping off. This only changes your app.',
+			label: 'Treat replies to me as mentions',
+			subLabel: 'Highlights replies to your messages even when the sender turned the mention off. This only changes your app.',
 		},
 	]),
 })

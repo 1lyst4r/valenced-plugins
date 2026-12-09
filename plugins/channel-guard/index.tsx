@@ -2,7 +2,7 @@
 import { Design } from '@valenced/discord/design'
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
-import { instead } from '@valenced/patcher'
+import { safeInstead } from '../../shared/patch'
 import { insertIntoInput } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
@@ -69,7 +69,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			},
 			getModules(withProps<MessageActions>('sendMessage', 'receiveMessage'), actions => {
 				unpatches.push(
-					instead(actions, 'sendMessage', function (args, original) {
+					safeInstead(actions, 'sendMessage', function (args, original) {
 						const send = () => Reflect.apply(original, this, args)
 						const [channelId, message] = args as unknown as [string, { content?: string }]
 						if (!guarded(channelId)) return send()
@@ -81,7 +81,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			}),
 			getModules(withProps<Stickers>('sendStickers'), stickers => {
 				unpatches.push(
-					instead(stickers, 'sendStickers', function (args, original) {
+					safeInstead(stickers, 'sendStickers', function (args, original) {
 						const send = () => Reflect.apply(original, this, args)
 						const [channelId] = args as unknown as [string]
 						if (!guarded(channelId)) return send()
@@ -95,13 +95,13 @@ export default plugin<{ jsonStorage: Settings }>({
 					const on = list.includes(channel.id)
 					return [
 						{
-							label: on ? 'Unguard This Chat' : 'Guard This Chat',
+							label: on ? 'Unguard This Channel' : 'Guard This Channel',
 							icon: 'LockIcon',
 							onPress() {
 								write(jsonStorage, defaults, {
 									guarded: on ? list.filter(id => id !== channel.id) : [...list, channel.id],
 								})
-								toast(on ? 'Chat unguarded' : 'You will be asked before sending here')
+								toast(on ? 'Channel unguarded' : 'You will be asked before sending here')
 							},
 						},
 					]
@@ -112,13 +112,13 @@ export default plugin<{ jsonStorage: Settings }>({
 	},
 	SettingsComponent: settingsPage(
 		defaults,
-		[{ type: 'note', text: 'Long-press a message to guard that chat. Tap a chat below to remove it.' }],
+		[{ type: 'note', text: 'Hold a message to guard its channel or DM. Tap one below to remove it.' }],
 		({ storage, values }) => {
 			const { TableRow, TableRowGroup } = Design
 			if (!values.guarded.length) return null
 
 			return (
-				<TableRowGroup title="Guarded chats">
+				<TableRowGroup title="Guarded channels">
 					{values.guarded.map(id => (
 						<TableRow
 							key={id}

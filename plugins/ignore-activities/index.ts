@@ -1,6 +1,6 @@
 // Imports
 import { getStore } from '@valenced/discord/flux'
-import { instead } from '@valenced/patcher'
+import { safeInstead } from '../../shared/patch'
 import { list, read, settingsPage } from '../../shared/settings'
 
 // Types
@@ -38,13 +38,13 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(
 			getStore('LocalActivityStore', (store: any) => {
 				cleanup(
-					instead(store as Record<string, () => Activity[]>, 'getActivities', function (args, original) {
+					safeInstead(store as Record<string, () => Activity[]>, 'getActivities', function (args, original) {
 						const activities = Reflect.apply(original, this, args) as Activity[]
 						return activities.some(hidden)
 							? activities.filter(activity => !hidden(activity))
 							: activities
 					}),
-					instead(
+					safeInstead(
 						store as Record<string, () => Activity | undefined>,
 						'getPrimaryActivity',
 						function (args, original) {

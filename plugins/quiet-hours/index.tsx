@@ -82,9 +82,10 @@ export default plugin<{ jsonStorage: Settings }>({
 	SettingsComponent: settingsPage(
 		defaults,
 		[
-			{ type: 'text', key: 'from', label: 'From (24-hour)', placeholder: '23:00' },
-			{ type: 'text', key: 'to', label: 'Until', placeholder: '07:00' },
-			{ type: 'note', text: 'Selected servers are muted during these hours, checked once a minute while Discord is running. Servers you muted yourself are left alone.' },
+			{ type: 'note', text: 'Mutes the servers you pick during these hours while Discord is open. Servers you muted yourself stay muted.' },
+			{ type: 'section', title: 'Hours' },
+			{ type: 'time', key: 'from', label: 'Start' },
+			{ type: 'time', key: 'to', label: 'End' },
 		],
 		({ storage, values }) => {
 			const { TableRowGroup, TableSwitchRow } = Design

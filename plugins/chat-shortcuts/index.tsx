@@ -1,7 +1,7 @@
 // Imports
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
-import { instead } from '@valenced/patcher'
+import { safeInstead } from '../../shared/patch'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { ScrollView } from 'react-native'
 import { openChannel } from '../../shared/modules'
@@ -113,11 +113,8 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(
 			getModuleWithImportedPath<any>(YOU_BAR, module => {
 				const memo = typeof module?.default?.type === 'function'
-				if (!memo && typeof module?.default !== 'function') {
-					plugin.reportError('The You bar was not found on this Discord version.')
-					return
-				}
-				unpatch = instead(memo ? module.default : module, memo ? 'type' : 'default', function (this: unknown, args: any[], original: any) {
+				if (!memo && typeof module?.default !== 'function') return
+				unpatch = safeInstead(memo ? module.default : module, memo ? 'type' : 'default', function (this: unknown, args: any[], original: any) {
 					const tree: ReactNode = Reflect.apply(original, this, args)
 					if (tree == null) return tree
 					const { Stack } = Design
@@ -154,7 +151,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		)
 	},
 	SettingsComponent: settingsPage(defaults, [
-		{ type: 'note', text: 'Long-press any message in a chat to add that chat. Shortcuts sit above the bar with your name. Hold one to remove it.' },
+		{ type: 'note', text: 'Hold any message to add a shortcut to its channel or DM. Shortcuts sit above the bar with your name. Hold one to remove it.' },
 		{ type: 'switch', key: 'collapsed', label: 'Start collapsed' },
 	]),
 })

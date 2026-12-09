@@ -113,6 +113,6 @@ export default plugin<{ jsonStorage: Settings }>({
 	SettingsComponent: settingsPage(defaults, [
 		{ type: 'switch', key: 'titles', label: 'Replace titles' },
 		{ type: 'switch', key: 'thumbnails', label: 'Replace thumbnails' },
-		{ type: 'note', text: 'The IDs of YouTube videos linked in chats you view are sent to the DeArrow servers.' },
+		{ type: 'note', text: 'The IDs of YouTube videos linked in channels and DMs you view are sent to the DeArrow servers.' },
 	]),
 })

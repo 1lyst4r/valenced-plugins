@@ -89,6 +89,9 @@ function load(name) {
 			default: { type: () => jsx('Right', { children: jsx('Row', { children: [jsx('Emoji', {})] }) }) },
 		},
 		'modules/chat_input/native/action_buttons/ChatInputActionButton.tsx': { default: 'ActionButton' },
+		'modules/user_profile/native/UserProfileOverflowMenu.tsx': {
+			default: () => jsx('Menu', { children: jsx('ContextMenu', { items: [[{ key: 'block', label: 'Block' }]] }) }),
+		},
 	}
 	const ROW = 'modules/main_tabs_v2/native/tabs/messages/items/channel/MessagesItemChannelContent.tsx'
 	const HEADER = 'modules/main_tabs_v2/native/channel/header/PrivateChannelButtons.tsx'
@@ -377,7 +380,7 @@ function render(element) {
 const tests = {
 	async 'channel-guard'(t) {
 		assert.equal(t.send('free'), 'free')
-		await t.press(t.message(), 'Guard This Chat')
+		await t.press(t.message(), 'Guard This Channel')
 		const button = (alert, index) => alert.actions.props.children[index].props.onPress()
 		t.modules.messageActions.sendMessage(t.ids.CHANNEL, { content: 'careful' })
 		assert.equal(t.log.sent.length, 1)
@@ -583,6 +586,16 @@ const tests = {
 		const out = t.emit('CALL_CREATE', { channelId: t.ids.CHANNEL, ringing: [t.ids.ME] })
 		assert.equal(out.ringing.length, 0)
 		assert.match(t.log.requests[0].url, /stop-ringing/)
+		const menu = () => t.paths['modules/user_profile/native/UserProfileOverflowMenu.tsx'].default({ user: { id: t.ids.FRIEND } })
+		const item = () => menu().props.children.props.items[0].at(-1)
+		assert.equal(item().label, 'Always Ring')
+		item().action()
+		assert.equal(t.jsonStorage.cache.allowed, t.ids.FRIEND)
+		assert.equal(item().label, 'Stop Always Ringing')
+		const before = t.log.requests.length
+		t.emit('CALL_CREATE', { channelId: t.ids.CHANNEL, ringing: [t.ids.ME] })
+		assert.equal(t.log.requests.length, before)
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'ignore-activities'(t) {
 		t.set({ names: 'spotify' })
@@ -639,6 +652,7 @@ const tests = {
 		assert.equal(t.log.requests[0].value.text, 'Working')
 		await t.settle()
 		assert.equal(t.log.requests.length, 1)
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'theme-generator'(t) {
 		const colors = t.themes[0].getColors({ raw: { BRAND_500: '#5865f2', PRIMARY_600: '#2b2d31', RED_400: '#ff0000' } })
