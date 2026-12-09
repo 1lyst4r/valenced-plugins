@@ -1,17 +1,14 @@
 {
   "format": 1,
-  "name": "1lyst4r's Plugins",
+  "name": "00lumii's Plugins",
   "description": "Small plugins for Valenced.",
   "plugins": {
     "1lyst4r.attachment-names": {
       "name": "Attachment Names",
-      "description": "Copy attachment file names.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
+      "description": "Hold a message with files to see and copy the names of its attachments.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.1": {
@@ -39,15 +36,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.attachment-names@1.0.3.zip",
+          "sha256": "5047176f6ab4bc5a9f62f33ee091cc44e7645aba1f6349cd0ed85e734b24df3b",
+          "size": 2366,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.bot-gif-freeze": {
       "name": "Bot GIF Freeze",
-      "description": "Freezes bot GIFs.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Stops GIFs sent by bots from playing on their own. Hold one and tap Play GIF to watch it.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -75,15 +85,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.bot-gif-freeze@1.0.2.zip",
+          "sha256": "55d79cf57324f9dc929640c90cd0a2a2244002f3f28efd757a02fb617bd9429e",
+          "size": 2907,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.channel-guard": {
       "name": "Channel Guard",
-      "description": "Confirm before sending.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Asks before you send anything in channels or DMs you guard, so nothing goes to the wrong place.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -111,15 +134,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.channel-guard@1.0.2.zip",
+          "sha256": "499d0d5a8d523e6c8f12511f5c57f3e1b372c3aca86f09b6f9add46a79cb57f2",
+          "size": 4287,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.chat-shortcuts": {
       "name": "Chat Shortcuts",
-      "description": "Shortcuts to channels and DMs.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Pin your favorite channels and DMs as icons above the bottom bar and open them with one tap.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
         "1.0.1": {
@@ -160,15 +196,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.4": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.chat-shortcuts@1.0.4.zip",
+          "sha256": "2a18e18ee306d3331000e35a19edc77c33081aafe39892a7279e06cb54f0d1e5",
+          "size": 4737,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.chat-stats": {
       "name": "Chat Stats",
-      "description": "Count your daily messages.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Counts the messages you send each day. See today, this week and your best day with /mystats.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -209,15 +258,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.chat-stats@1.0.3.zip",
+          "sha256": "bf60d07afe6cea6237dfc131af4f6f73a1fb9888a93c6b6d58f5eadd6ba800f3",
+          "size": 4139,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.clean-forward": {
       "name": "Clean Forward",
-      "description": "Forward without the label.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Send a copy of any message to another channel or DM, without the Forwarded label.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -245,18 +307,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.clean-forward@1.0.2.zip",
+          "sha256": "8817720503d95eb295e11c5306aac37238bb7199f89213027f69c2316e0823f2",
+          "size": 3210,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.confirm-sticker": {
       "name": "Confirm Sticker",
-      "description": "Confirm before sending stickers.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
+      "description": "Asks before a sticker is sent, so a slip of the finger never sends one by accident.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -297,18 +369,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.confirm-sticker@1.0.3.zip",
+          "sha256": "16b0ed92d0af9f1a851f643788635a84ae5e13c606825a0e87fb6353b666a1d0",
+          "size": 1365,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.dearrow": {
       "name": "DeArrow",
-      "description": "Less clickbait on YouTube.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
+      "description": "Replaces clickbait YouTube titles and thumbnails in link previews with ones written by the DeArrow community.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -349,18 +431,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.dearrow@1.0.3.zip",
+          "sha256": "a66fb1c5eccd430d0b4efa5c260d2c3d84778c34856eb807c81aab918b6fca0a",
+          "size": 3097,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.dm-streaks": {
       "name": "DM Streaks",
-      "description": "Tracks DM streaks.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
+      "description": "Shows a 🔥 streak next to friends in your DM list for every day in a row you both send a message.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -388,15 +480,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.dm-streaks@1.1.1.zip",
+          "sha256": "d4f66645bf3264cb55ee77a2e0e6c22bb1071fc45373108065c79ca3d62be1cf",
+          "size": 4217,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.emoji-pins": {
       "name": "Emoji Server Pins",
-      "description": "Pin servers in the emoji picker.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Pin servers so their emojis come first in the emoji picker. Hold a server in your server list to pin it.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -437,18 +542,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.emoji-pins@1.1.1.zip",
+          "sha256": "ae6f0b33e61da1e305f28a95a27303b5565899a15d217e8039bc268facaeeaa7",
+          "size": 3457,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.friend-invites": {
       "name": "Friend Invites",
-      "description": "Manage friend invites.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
+      "description": "Create, share and revoke your friend invite links, and see when each one expires, from the plugin settings.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.1"
+        "latest": "1.1.2"
       },
       "versions": {
         "1.0.0": {
@@ -502,18 +617,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.friend-invites@1.1.2.zip",
+          "sha256": "cc53bff43999ee5143f016deb5d2597853df044a31c209c155144c2d0a214edc",
+          "size": 2715,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.ignore-activities": {
       "name": "Ignore Activities",
-      "description": "Hide chosen activities.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
+      "description": "Hide chosen games or music from the activity shown on your profile, or hide all games or all listening.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -541,18 +666,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ignore-activities@1.0.2.zip",
+          "sha256": "1aebabef3e7ea33ccedbf3e586728e46d004e027fd7ead1c51f93bc9e212ef6a",
+          "size": 2688,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.ignore-calls": {
       "name": "Ignore Calls",
-      "description": "Silence incoming calls.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
+      "description": "Incoming calls stop ringing. Choose Always Ring in someone’s profile ⋯ menu to let their calls through.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -593,18 +728,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ignore-calls@1.1.1.zip",
+          "sha256": "2d691dd9d23059e351f3ab13608d81138b0a720b588c901b543bef46e9244e1d",
+          "size": 3790,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.kaomoji": {
       "name": "Kaomoji",
-      "description": "Kaomoji in the chat bar.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Suncord contributors (https://github.com/verticalsync/Suncord)"
-      ],
+      "description": "Adds a ツ button next to the emoji button. Tap a face to add it to your message, or hold to send it.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.2.0"
+        "latest": "1.2.1"
       },
       "versions": {
         "1.0.0": {
@@ -645,15 +790,28 @@
               "version": "*"
             }
           }
+        },
+        "1.2.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.kaomoji@1.2.1.zip",
+          "sha256": "147ccdcadf0942174b2dce148d5c81028513dffa925000e9a4a4aff5eb300077",
+          "size": 2725,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.left-on-read": {
       "name": "Left on Read",
-      "description": "Find unanswered DMs.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Marks DMs where the other person spoke last with Unanswered in your DM list, so no one gets forgotten.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -694,15 +852,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.left-on-read@1.1.1.zip",
+          "sha256": "35e9de815c57ebdfaa7313991efd84b95ac1a38365aae79526a1bb9133597777",
+          "size": 4533,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.link-drawer": {
       "name": "Link Drawer",
-      "description": "See a channel's recent links.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Hold a message or use /links to see every link posted in the last 100 messages of a channel.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -743,15 +914,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.link-drawer@1.0.3.zip",
+          "sha256": "1fa455bbe5878b16b4dbd3ad4351c4968e03e649abf14c08072bdd7552be9a50",
+          "size": 3884,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.message-count": {
       "name": "Message Count",
-      "description": "Count someone's messages.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Hold someone’s message to see how many messages they have sent in that server or DM.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -779,15 +963,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.message-count@1.0.2.zip",
+          "sha256": "05b13a226d93fd231af7f35ea897d6bebe2eab1e941ec11af2cb094b102b3667",
+          "size": 2855,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.pick-someone": {
       "name": "Pick Someone",
-      "description": "Pick a random member.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Use /pick to choose a random person who recently talked in the channel, with an optional reason.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -828,15 +1025,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.pick-someone@1.0.3.zip",
+          "sha256": "525dfbda07aeea627d43e1b2e62f627fe686d63d622842a11ef9e6bdb1f018d6",
+          "size": 2744,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.quest-duration": {
       "name": "Quest Duration",
-      "description": "Shows video quest length.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Shows how long a video quest takes in its ⋯ menu, on the Quests page and in the quest dock.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.1"
+        "latest": "1.1.2"
       },
       "versions": {
         "1.0.0": {
@@ -877,15 +1087,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quest-duration@1.1.2.zip",
+          "sha256": "f5e495a22f9cc46f3a04ee21394c10a8eababcd0f867ab1c29411d5647253b95",
+          "size": 3264,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.quiet-hours": {
       "name": "Quiet Hours",
-      "description": "Mutes servers on a schedule.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Mutes the servers you pick during the hours you set and unmutes them afterwards.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -913,15 +1136,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quiet-hours@1.1.1.zip",
+          "sha256": "4e23fbfb622c11f7d4bc33b734482d5537fb5cbc3c543028c030144643b1132c",
+          "size": 3047,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.quote-jar": {
       "name": "Quote Jar",
-      "description": "Save and post funny quotes.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Hold a message to save it to your quote jar, then post a random saved quote with /jar.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -962,18 +1198,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quote-jar@1.0.3.zip",
+          "sha256": "40465cbfa299301208bf890c93d6fa1c7e8e25c4ca26e3ae3356376293f2c88f",
+          "size": 4769,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.repeat-message": {
       "name": "Repeat Message",
-      "description": "Send a message again.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
+      "description": "Hold any message and tap Send Again to send the same text yourself.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.4"
+        "latest": "1.0.5"
       },
       "versions": {
         "1.0.3": {
@@ -1001,15 +1247,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.5": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.repeat-message@1.0.5.zip",
+          "sha256": "68252811494ac2675e5565f062fa3f21279ffb7336c5431b43bc8e4482d74cdc",
+          "size": 2435,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.reply-chain": {
       "name": "Reply Chain",
-      "description": "View a whole reply chain.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Hold a reply to see the whole conversation it belongs to and jump to where it started.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -1050,19 +1309,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.reply-chain@1.0.3.zip",
+          "sha256": "ab04767b4114b7cc8fb6141f571d6fcb10c40a3686834035e633533ac8040440",
+          "size": 3294,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.reply-ping-control": {
       "name": "Reply Ping Control",
-      "description": "Control reply mentions.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)",
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
+      "description": "Starts your replies with the mention turned off, and can highlight replies to you even when the mention was off.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -1103,15 +1371,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.reply-ping-control@1.0.3.zip",
+          "sha256": "58b1f9e2078d70f2c40b7f541c775c4afead8a11a78f4ae302947e5565a0b978",
+          "size": 2708,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.role-members": {
       "name": "Role Members",
-      "description": "See who has a role.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Tap a role on someone’s profile to see everyone in the server who has it.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.1"
+        "latest": "1.1.2"
       },
       "versions": {
         "1.0.0": {
@@ -1152,18 +1433,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.role-members@1.1.2.zip",
+          "sha256": "f0afa0350c0a689c1d2ff7a859007213fd705c8c3b0a363d2440776af075fb31",
+          "size": 3436,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.scheduled-status": {
       "name": "Scheduled Status",
-      "description": "Schedule your status.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
+      "description": "Changes your custom status automatically at the times you set, like Working at 9:00.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -1204,18 +1495,28 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.scheduled-status@1.1.1.zip",
+          "sha256": "4989828edf86fbf643c65d46a0b34fec623b6bd353d79263c8b5c36710f37f77",
+          "size": 3558,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.theme-generator": {
       "name": "Theme Generator",
-      "description": "Make a theme from one color.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "nexpid (https://github.com/nexpid/BunnyPlugins)"
-      ],
+      "description": "Builds a full Discord theme from one color you pick, with a soft or strong background tint.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.0": {
@@ -1265,15 +1566,31 @@
               "version": "*"
             }
           }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.theme-generator@1.1.1.zip",
+          "sha256": "0daf07e835819e08060bf0950e96b1eb94101569f248c70f15c369ad52bdb3a5",
+          "size": 2885,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.typo-fix": {
       "name": "Typo Fix",
-      "description": "Fix typos with *word.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "description": "Send *word right after a message to fix the closest typo in it instead of sending a new message.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -1314,18 +1631,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.typo-fix@1.0.3.zip",
+          "sha256": "6cebbccbabc0efb0c7962986ff36b7fa2040af17aa9f8d3db01ea562b91abda4",
+          "size": 2431,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.unit-converter": {
       "name": "Unit Converter",
-      "description": "Converts units in messages.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
+      "description": "Shows metric or imperial conversions under messages that mention miles, pounds, °F and more.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -1353,18 +1680,28 @@
               "version": "*"
             }
           }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unit-converter@1.0.2.zip",
+          "sha256": "dbfd2bedd7535c96416d1b954e8ba8f32bdd4d42b9104b010fb09e5bb05e6708",
+          "size": 3260,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
     "1lyst4r.unsuppress-embeds": {
       "name": "Unsuppress Embeds",
-      "description": "Hide or restore embeds.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
+      "description": "Hold a message to remove its link previews, or bring back previews that were removed.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
         "1.0.1": {
@@ -1384,6 +1721,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unsuppress-embeds@1.1.0.zip",
           "sha256": "9ea48b3a6154d2bd1c369bc56b568a386de79db3a3a4136b8d621eb8f1aea69f",
           "size": 2367,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unsuppress-embeds@1.1.1.zip",
+          "sha256": "74f38dc8afaa5f67d5634d67a2d5a2894688b6119c49cc69e31d5d86da50fa67",
+          "size": 2371,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
