@@ -1,0 +1,949 @@
+{
+  "format": 1,
+  "name": "1lyst4r's Plugins",
+  "description": "Small plugins for Valenced.",
+  "plugins": {
+    "1lyst4r.attachment-names": {
+      "name": "Attachment Names",
+      "description": "Copy attachment file names.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.1"
+      },
+      "versions": {
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.attachment-names@1.0.1.zip",
+          "sha256": "d9770bbac3957f725541dfccd87099412187ae5743d80508021a3caca01a3247",
+          "size": 2202,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.bot-gif-freeze": {
+      "name": "Bot GIF Freeze",
+      "description": "Freezes bot GIFs.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.bot-gif-freeze@1.0.0.zip",
+          "sha256": "0252992e24d8a25bad21669691cca7dde95ebc81db05c79b500b6157356ae33c",
+          "size": 2662,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.channel-guard": {
+      "name": "Channel Guard",
+      "description": "Confirm before sending.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.channel-guard@1.0.0.zip",
+          "sha256": "424ac0e8deee67c7547a9720022b6434dd6e6b059febd840db0f8d30428124d7",
+          "size": 3627,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.chat-shortcuts": {
+      "name": "Chat Shortcuts",
+      "description": "Quick chat icons.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.1"
+      },
+      "versions": {
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.chat-shortcuts@1.0.1.zip",
+          "sha256": "8f25cf3a94ff09751182f46956e8bb1b61580406b6b8a192f79728be7de60ed5",
+          "size": 3840,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.chat-stats": {
+      "name": "Chat Stats",
+      "description": "Count your daily messages.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.chat-stats@1.0.0.zip",
+          "sha256": "db25720a6b6f7b053f133158e73598a3caff8bae3ae6650118524d1c9be48e57",
+          "size": 3384,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.clean-forward": {
+      "name": "Clean Forward",
+      "description": "Forward without the label.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.clean-forward@1.0.0.zip",
+          "sha256": "4444d378e54cb87f22a69a1ac9ab0e4db0f1edac756826c8d74dbd50067d0f4e",
+          "size": 2933,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.confirm-sticker": {
+      "name": "Confirm Sticker",
+      "description": "Confirm before sending stickers.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.confirm-sticker@1.0.0.zip",
+          "sha256": "4ffc995cacb416f7bd6349d55a704d84aafb070f374e5f16c483a5acf8b00cc5",
+          "size": 1271,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.copy-user-info": {
+      "name": "Copy User Info",
+      "description": "Copy user links and IDs.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)",
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.1"
+      },
+      "versions": {
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.copy-user-info@1.0.1.zip",
+          "sha256": "080fcbbbd74f77ed3adea1ff38139fafb1c28778aaa5fa40e124ffc99899d38c",
+          "size": 2010,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.dearrow": {
+      "name": "DeArrow",
+      "description": "Less clickbait on YouTube.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.dearrow@1.0.0.zip",
+          "sha256": "d0b92cfa4f5bc10ebf2565f954630efc695d2d6c15b0297c408ff2198e01dfbe",
+          "size": 2554,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.dm-streaks": {
+      "name": "DM Streaks",
+      "description": "Tracks DM streaks.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.dm-streaks@1.0.0.zip",
+          "sha256": "1e714771c37b3164561cc3e13c7006358f16e7a8d97156dee94b7e85544a34a3",
+          "size": 2601,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.emoji-pins": {
+      "name": "Emoji Server Pins",
+      "description": "Pin servers in the emoji picker.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.emoji-pins@1.0.0.zip",
+          "sha256": "26c0b38cc241828c63a299a3033f802ff9822643c0ee4bd094d156e805183e1d",
+          "size": 2394,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.friend-invites": {
+      "name": "Friend Invites",
+      "description": "Manage friend invites.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.friend-invites@1.0.0.zip",
+          "sha256": "892b2d66d5bebeff8c311954513304072d438f32befa1a39a6eb2e4624f375f3",
+          "size": 2041,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.gif-alt-text": {
+      "name": "GIF Alt Text",
+      "description": "Adds alt text to GIFs.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.gif-alt-text@1.0.0.zip",
+          "sha256": "8a5b19424c4da3d6b3b6130d7f58df50745423d9bd7618a88da07d9ce2832354",
+          "size": 836,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.ignore-activities": {
+      "name": "Ignore Activities",
+      "description": "Hide chosen activities.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ignore-activities@1.0.0.zip",
+          "sha256": "f628c51744acc9fbd9e1501920d1360d2b2962fc43c60169fada6ef2df493f43",
+          "size": 2096,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.ignore-calls": {
+      "name": "Ignore Calls",
+      "description": "Silence incoming calls.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ignore-calls@1.0.0.zip",
+          "sha256": "aa46aeba30af2739bf3676a2abe884eb1dac4a0bcfe4896dca4572c459b2b154",
+          "size": 2548,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.kaomoji": {
+      "name": "Kaomoji",
+      "description": "Kaomoji slash commands.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Suncord contributors (https://github.com/verticalsync/Suncord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.kaomoji@1.0.0.zip",
+          "sha256": "04f1aa975af76e8ddb93ec63e739ab4c09e9f582510e8002e9ea075afd36ecac",
+          "size": 2149,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.left-on-read": {
+      "name": "Left on Read",
+      "description": "Find unanswered DMs.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.left-on-read@1.0.0.zip",
+          "sha256": "ec3a5b58600e7c9c8a04bca1876ddec8dfb1879964460e62bd7cd8e26ed64f08",
+          "size": 2943,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.link-drawer": {
+      "name": "Link Drawer",
+      "description": "See a chat's recent links.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.link-drawer@1.0.0.zip",
+          "sha256": "f8f275d66e2e30d8ce8ab61e2f8d77653087259a0f536111422e42dbaac6eab0",
+          "size": 3350,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.message-count": {
+      "name": "Message Count",
+      "description": "Count someone's messages.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.message-count@1.0.0.zip",
+          "sha256": "0163ddede6df0c7cff8aacd3d62b0b965b2c47657ac8b62bdef86adb3e8ae47f",
+          "size": 2637,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.nitro-themes": {
+      "name": "Nitro Themes",
+      "description": "Use Nitro color themes.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.nitro-themes@1.0.0.zip",
+          "sha256": "f880dcb951dd3f69b1554f7111550c25b2433f08cd4bedea82ab5f6f7b697880",
+          "size": 2312,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.no-pending-count": {
+      "name": "No Pending Count",
+      "description": "Hides request badges.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.no-pending-count@1.0.0.zip",
+          "sha256": "6fa18a5d5980245a9361411cfd1fe56d5b65f67ee1fa7c2e60f5ed00bbd77eb1",
+          "size": 1950,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.pick-someone": {
+      "name": "Pick Someone",
+      "description": "Pick a random chatter.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.pick-someone@1.0.0.zip",
+          "sha256": "60a2f05c769962a679b4d8c86eb0281128a40657f53bd9e2e8bb5c03efb07f08",
+          "size": 2309,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.precise-timestamps": {
+      "name": "Precise Timestamps",
+      "description": "Rounds timestamps down.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.precise-timestamps@1.0.0.zip",
+          "sha256": "20e4e5a50f45fd67699e0467d694f8e5887585c07e042e0ae89b85afae447aa1",
+          "size": 701,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.quest-duration": {
+      "name": "Quest Duration",
+      "description": "Shows video quest length.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quest-duration@1.0.0.zip",
+          "sha256": "2559be379a2eb3d3cef02c49fdd3433c9f68af4a1d023c73575ab04bcf4fda58",
+          "size": 3314,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.quick-mention": {
+      "name": "Quick Mention",
+      "description": "Mention from the message menu.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.1"
+      },
+      "versions": {
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quick-mention@1.0.1.zip",
+          "sha256": "245430f77f478cac832baaf7065ae752eb37fb15790dde5c14dd38f292f469eb",
+          "size": 2066,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.quiet-hours": {
+      "name": "Quiet Hours",
+      "description": "Mutes servers on a schedule.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quiet-hours@1.0.0.zip",
+          "sha256": "944c3d6593b07cba4311a3f5c83aac75a4aaca112b28cf6bbc2011a973aedef5",
+          "size": 2538,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.quote-jar": {
+      "name": "Quote Jar",
+      "description": "Save and post funny quotes.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quote-jar@1.0.0.zip",
+          "sha256": "0a3445d3b3282f486f8d0d573eb34b694e30e5307090605447e9f86602fa59fc",
+          "size": 3840,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.repeat-message": {
+      "name": "Repeat Message",
+      "description": "Send a message again.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.3"
+      },
+      "versions": {
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.repeat-message@1.0.3.zip",
+          "sha256": "e51a4c52b2aae49b3a92b4b42066bdc93e22f3abcaf17557e10d02e4926d2bbb",
+          "size": 2091,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.reply-chain": {
+      "name": "Reply Chain",
+      "description": "View a whole reply chain.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.reply-chain@1.0.0.zip",
+          "sha256": "73a314496d2499f9cfe8ecfd2e0253001a1ffb62a9a902ec8be832b854f45f74",
+          "size": 2980,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.reply-ping-control": {
+      "name": "Reply Ping Control",
+      "description": "Control reply pings.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)",
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.reply-ping-control@1.0.0.zip",
+          "sha256": "1ae61203bb1ef7fa27245ee2f79cabfea809bad6b7ebcb6ca9c310ddf09369d5",
+          "size": 2188,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.role-members": {
+      "name": "Role Members",
+      "description": "See who has a role.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.role-members@1.0.0.zip",
+          "sha256": "d5485d59ad0470293f72d619be7f9cde09be1154d18da2cfc5a9517360404535",
+          "size": 3578,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.scheduled-status": {
+      "name": "Scheduled Status",
+      "description": "Schedule your status.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.scheduled-status@1.0.0.zip",
+          "sha256": "118a62673da5f20e2bc3c4376c3c604057db400e9c4028c1ceac3916efba7daf",
+          "size": 2477,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.stop-auto-unread": {
+      "name": "Stop Auto Unread",
+      "description": "Keeps your notification settings.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.stop-auto-unread@1.0.0.zip",
+          "sha256": "eea185b6c53b67b517aba535ec5f21fb200894178710ee177987b51d325b3427",
+          "size": 705,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.theme-generator": {
+      "name": "Theme Generator",
+      "description": "Make a theme from one color.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "nexpid (https://github.com/nexpid/BunnyPlugins)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.theme-generator@1.0.0.zip",
+          "sha256": "06e70bc25be3b2f2e8ae4eaa98a29e0525646d2d20053c98b282a31cc22fc756",
+          "size": 2659,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "valenced.api.themes": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.typo-fix": {
+      "name": "Typo Fix",
+      "description": "Fix typos with *word.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.typo-fix@1.0.0.zip",
+          "sha256": "b511b156bd272fb30086d2b1fd21333d08c582cfe8807c1d32bd03e4112f13f3",
+          "size": 2304,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.unindent": {
+      "name": "Unindent",
+      "description": "Trims code block indents.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unindent@1.0.0.zip",
+          "sha256": "10efdf0165e2587a7348df2b5fd5e002cea57d730bd3238db231b61b47c66e56",
+          "size": 1322,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.unit-converter": {
+      "name": "Unit Converter",
+      "description": "Converts units in messages.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Equicord contributors (https://github.com/Equicord/Equicord)"
+      ],
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unit-converter@1.0.0.zip",
+          "sha256": "382170787e9cef7eec39f6f877837e8a12e1d5417db4181862f62a2355850398",
+          "size": 2728,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.unsuppress-embeds": {
+      "name": "Unsuppress Embeds",
+      "description": "Hide or restore embeds.",
+      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "contributors": [
+        "Vencord contributors (https://github.com/Vendicated/Vencord)"
+      ],
+      "channels": {
+        "latest": "1.0.1"
+      },
+      "versions": {
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unsuppress-embeds@1.0.1.zip",
+          "sha256": "dc6b4860f052bf0b6f412f5bca8afd080ad7ca35bf827b1078359fb7df423f6e",
+          "size": 2171,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
