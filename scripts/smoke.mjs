@@ -546,25 +546,11 @@ const tests = {
 		rows[0].props.onPress()
 		assert.equal(t.log.alerts[1].extraContent.props.children.props.children, 'https://example.com/a')
 	},
-	async unindent(t) {
-		assert.equal(t.send('```js\n    a\n      b\n```'), '```js\na\n  b\n```')
-		const row = t.row(t.message({ nodes: [{ type: 'codeBlock', content: '  x', lang: '' }] }))
-		assert.equal(row.message.content[0].content, 'x')
-	},
 	async 'reply-ping-control'(t) {
 		assert.equal(t.emit('CREATE_PENDING_REPLY', { shouldMention: true }).shouldMention, false)
 		t.set({ pingMeOnReplies: true })
 		const out = t.emit('MESSAGE_CREATE', { message: { author: { id: t.ids.FRIEND }, mentions: [], referenced_message: { author: { id: t.ids.ME } } } })
 		assert.equal(out.message.mentions[0].id, t.ids.ME)
-	},
-	async 'no-pending-count'(t) {
-		assert.equal(t.stores.RelationshipStore.getPendingCount(), 0)
-		assert.equal(t.stores.MessageRequestStore.getMessageRequestsCount(), 0)
-		t.stop()
-		assert.equal(t.stores.RelationshipStore.getPendingCount(), 4)
-	},
-	async 'precise-timestamps'(t) {
-		assert.equal(t.modules.relativeTimeRounding.rounding(1.9), 1)
 	},
 	async kaomoji(t) {
 		t.stores.SelectedChannelStore.getChannelId = () => t.ids.CHANNEL
@@ -604,9 +590,6 @@ const tests = {
 		t.set({ games: true })
 		assert.equal(t.stores.LocalActivityStore.getPrimaryActivity(), undefined)
 	},
-	async 'stop-auto-unread'(t) {
-		assert.equal(t.modules.maybeAutoUpgradeChannel.maybeAutoUpgradeChannel('1'), false)
-	},
 	async 'confirm-sticker'(t) {
 		const pending = t.modules.sendStickers.sendStickers(t.ids.CHANNEL, ['1'])
 		const buttons = t.log.alerts[0].actions.props.children
@@ -642,10 +625,6 @@ const tests = {
 		const row = t.row(t.message({ content: 'I ran 10 miles at 72F' }))
 		assert.match(row.message.content.at(-1).content, /16\.1 km.*22\.2 °C/)
 		assert.equal(t.row(t.message({ content: 'chapter 3 of 5' })).message.content.length, 1)
-	},
-	async 'gif-alt-text'(t) {
-		const out = t.emit('MESSAGE_CREATE', { message: { attachments: [{ filename: 'happy_cat.gif' }] } })
-		assert.equal(out.message.attachments[0].description, 'happy cat')
 	},
 	async dearrow(t) {
 		t.emit('MESSAGE_CREATE', { message: { id: '1', channel_id: t.ids.CHANNEL, embeds: [{ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'WOW', thumbnail: { url: 'x' } }] } })

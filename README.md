@@ -17,16 +17,13 @@ https://1lyst4r.github.io/valenced-plugins/
 | DM Streaks | Tracks DM streaks. |
 | Emoji Server Pins | Pin servers in the emoji picker. |
 | Friend Invites | Manage friend invites. |
-| GIF Alt Text | Adds alt text to GIFs. |
 | Ignore Activities | Hide chosen activities. |
 | Ignore Calls | Silence incoming calls. |
 | Kaomoji | Kaomoji in the chat bar. |
 | Left on Read | Find unanswered DMs. |
 | Link Drawer | See a chat's recent links. |
 | Message Count | Count someone's messages. |
-| No Pending Count | Hides request badges. |
 | Pick Someone | Pick a random chatter. |
-| Precise Timestamps | Rounds timestamps down. |
 | Quest Duration | Shows video quest length. |
 | Quiet Hours | Mutes servers on a schedule. |
 | Quote Jar | Save and post funny quotes. |
@@ -35,10 +32,8 @@ https://1lyst4r.github.io/valenced-plugins/
 | Reply Ping Control | Control reply pings. |
 | Role Members | See who has a role. |
 | Scheduled Status | Schedule your status. |
-| Stop Auto Unread | Keeps your notification settings. |
 | Theme Generator | Make a theme from one color. |
 | Typo Fix | Fix typos with \*word. |
-| Unindent | Trims code block indents. |
 | Unit Converter | Converts units in messages. |
 | Unsuppress Embeds | Hide or restore embeds. |
 
