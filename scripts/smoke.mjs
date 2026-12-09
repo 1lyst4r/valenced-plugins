@@ -89,6 +89,8 @@ function load(name) {
 			default: { type: () => jsx('Right', { children: jsx('Row', { children: [jsx('Emoji', {})] }) }) },
 		},
 		'modules/chat_input/native/action_buttons/ChatInputActionButton.tsx': { default: 'ActionButton' },
+		'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx': { default: guildId => [{ label: 'Mark As Read', guildId }] },
+		'modules/guilds_bar/native/GuildsBarGuildMenu.tsx': {},
 		'modules/user_profile/native/UserProfileOverflowMenu.tsx': {
 			default: () => jsx('Menu', { children: jsx('ContextMenu', { items: [[{ key: 'block', label: 'Block' }]] }) }),
 		},
@@ -467,6 +469,12 @@ const tests = {
 		t.definition.start({ cleanup() {}, jsonStorage: t.jsonStorage })
 		t.set({ pinned: ['c', 'b'] })
 		assert.deepEqual([...picker.useEmojiCategories().map(c => c.guild?.id ?? c.type)], ['RECENT', 'c', 'b', 'a', 'UNICODE'])
+		const menu = () => t.paths['modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx'].default('a')
+		assert.equal(menu().at(-1).label, 'Pin in Emoji Picker')
+		menu().at(-1).action()
+		assert.deepEqual([...t.jsonStorage.cache.pinned], ['c', 'b', 'a'])
+		assert.equal(menu().at(-1).label, 'Unpin from Emoji Picker')
+		assert.equal(menu().length, 2)
 		assert.equal(picker.useEmojiCategories(), picker.useEmojiCategories())
 	},
 	async 'chat-shortcuts'(t) {

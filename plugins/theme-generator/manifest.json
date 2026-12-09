@@ -7,7 +7,7 @@
 	"contributors": [
 		"nexpid (https://github.com/nexpid/BunnyPlugins)"
 	],
-	"version": "1.0.1",
+	"version": "1.1.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

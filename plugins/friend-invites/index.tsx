@@ -3,7 +3,7 @@ import Page from '@valenced/components/Page'
 import { Design } from '@valenced/discord/design'
 import { useEffect, useState } from 'react'
 import { ScrollView, Share } from 'react-native'
-import { findByProps } from '../../shared/modules'
+import { findByProps, rest } from '../../shared/modules'
 import { alert, copy, toast } from '../../shared/ui'
 
 // Types
@@ -21,18 +21,33 @@ interface FriendInvites {
 }
 
 // Functions
-function invites() {
-	const module = findByProps<FriendInvites>('createFriendInvite')
-	if (!module) throw new Error('Discord friend invite module not found')
-	return module
+const module = () => findByProps<FriendInvites>('createFriendInvite', 'getAllFriendInvites')
+
+const invites: FriendInvites = {
+	async createFriendInvite() {
+		const found = module()
+		if (found) return found.createFriendInvite()
+		return (await rest<Invite>('post', { url: '/users/@me/invites', body: {} })).body
+	},
+	async getAllFriendInvites() {
+		const found = module()
+		const list = found ? await found.getAllFriendInvites() : (await rest<Invite[]>('get', { url: '/users/@me/invites' })).body
+		return Array.isArray(list) ? list.filter(invite => invite?.code) : []
+	},
+	async revokeFriendInvites() {
+		const found = module()
+		if (found) return found.revokeFriendInvites()
+		return rest('del', { url: '/users/@me/invites' })
+	},
 }
 
 const link = (invite: Invite) => `https://discord.gg/${invite.code}`
 
 function details(invite: Invite) {
-	const hours = Math.round((Date.parse(invite.expires_at) - Date.now()) / 3600000)
+	const hours = Math.round((Date.parse(String(invite.expires_at)) - Date.now()) / 3600000)
 	const expires = !(hours > 0) ? 'Expired' : hours < 48 ? `Expires in ${hours}h` : `Expires in ${Math.round(hours / 24)}d`
-	const uses = invite.max_uses ? `used ${invite.uses}/${invite.max_uses}` : `used ${invite.uses}`
+	const used = invite.uses ?? 0
+	const uses = invite.max_uses ? `used ${used}/${invite.max_uses}` : `used ${used}`
 	return `${expires} · ${uses}`
 }
 
@@ -50,9 +65,9 @@ function FriendInvitesPage() {
 	const [busy, setBusy] = useState(false)
 
 	const load = () =>
-		invites()
+		invites
 			.getAllFriendInvites()
-			.then(all => setList(Array.isArray(all) ? all : []))
+			.then(setList)
 			.catch(() => {
 				setList([])
 				toast('Could not load your invite links')
@@ -77,7 +92,7 @@ function FriendInvitesPage() {
 
 	const create = () =>
 		run(async () => {
-			const invite = await invites().createFriendInvite()
+			const invite = await invites.createFriendInvite()
 			copy(link(invite), 'New invite link copied')
 		}, 'Could not create an invite link')
 
@@ -86,7 +101,7 @@ function FriendInvitesPage() {
 			{
 				text: 'Revoke',
 				variant: 'destructive',
-				onPress: () => run(() => invites().revokeFriendInvites(), 'Could not revoke your links'),
+				onPress: () => run(() => invites.revokeFriendInvites(), 'Could not revoke your links'),
 			},
 			{ text: 'Cancel' },
 		])
