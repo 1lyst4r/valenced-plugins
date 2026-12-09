@@ -300,33 +300,6 @@
         }
       }
     },
-    "1lyst4r.copy-user-info": {
-      "name": "Copy User Info",
-      "description": "Copy user links and IDs.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)",
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
-      "channels": {
-        "latest": "1.0.1"
-      },
-      "versions": {
-        "1.0.1": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.copy-user-info@1.0.1.zip",
-          "sha256": "080fcbbbd74f77ed3adea1ff38139fafb1c28778aaa5fa40e124ffc99899d38c",
-          "size": 2010,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
     "1lyst4r.dearrow": {
       "name": "DeArrow",
       "description": "Less clickbait on YouTube.",
@@ -495,32 +468,6 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.friend-invites@1.1.0.zip",
           "sha256": "88a2ffbda85945976ab6af5488e4f1ef140ec7b90fc2b0fe08f197bd653f840a",
           "size": 2528,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
-    "1lyst4r.gif-alt-text": {
-      "name": "GIF Alt Text",
-      "description": "Adds alt text to GIFs.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.gif-alt-text@1.0.0.zip",
-          "sha256": "8a5b19424c4da3d6b3b6130d7f58df50745423d9bd7618a88da07d9ce2832354",
-          "size": 836,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -809,55 +756,6 @@
         }
       }
     },
-    "1lyst4r.nitro-themes": {
-      "name": "Nitro Themes",
-      "description": "Use Nitro color themes.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.nitro-themes@1.0.0.zip",
-          "sha256": "f880dcb951dd3f69b1554f7111550c25b2433f08cd4bedea82ab5f6f7b697880",
-          "size": 2312,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
-    "1lyst4r.no-pending-count": {
-      "name": "No Pending Count",
-      "description": "Hides request badges.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.no-pending-count@1.0.0.zip",
-          "sha256": "6fa18a5d5980245a9361411cfd1fe56d5b65f67ee1fa7c2e60f5ed00bbd77eb1",
-          "size": 1950,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
     "1lyst4r.pick-someone": {
       "name": "Pick Someone",
       "description": "Pick a random member.",
@@ -907,32 +805,6 @@
         }
       }
     },
-    "1lyst4r.precise-timestamps": {
-      "name": "Precise Timestamps",
-      "description": "Rounds timestamps down.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.precise-timestamps@1.0.0.zip",
-          "sha256": "20e4e5a50f45fd67699e0467d694f8e5887585c07e042e0ae89b85afae447aa1",
-          "size": 701,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
     "1lyst4r.quest-duration": {
       "name": "Quest Duration",
       "description": "Shows video quest length.",
@@ -971,32 +843,6 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quest-duration@1.1.1.zip",
           "sha256": "b90ea72b8f2d696da43d9f73b093a5c88b6056592cab37ea16ed13dbf9b0f27d",
           "size": 3215,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
-    "1lyst4r.quick-mention": {
-      "name": "Quick Mention",
-      "description": "Mention from the message menu.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
-      "channels": {
-        "latest": "1.0.1"
-      },
-      "versions": {
-        "1.0.1": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.quick-mention@1.0.1.zip",
-          "sha256": "245430f77f478cac832baaf7065ae752eb37fb15790dde5c14dd38f292f469eb",
-          "size": 2066,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -1335,32 +1181,6 @@
         }
       }
     },
-    "1lyst4r.stop-auto-unread": {
-      "name": "Stop Auto Unread",
-      "description": "Keeps your notification settings.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Equicord contributors (https://github.com/Equicord/Equicord)"
-      ],
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.stop-auto-unread@1.0.0.zip",
-          "sha256": "eea185b6c53b67b517aba535ec5f21fb200894178710ee177987b51d325b3427",
-          "size": 705,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
     "1lyst4r.theme-generator": {
       "name": "Theme Generator",
       "description": "Make a theme from one color.",
@@ -1444,32 +1264,6 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.typo-fix@1.0.2.zip",
           "sha256": "8bafa28a64c1bcaa0ebb83a3f6102559fc39e5c014cd7f95d802f708e91588b2",
           "size": 2383,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
-    "1lyst4r.unindent": {
-      "name": "Unindent",
-      "description": "Trims code block indents.",
-      "author": "1lyst4r <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-      "contributors": [
-        "Vencord contributors (https://github.com/Vendicated/Vencord)"
-      ],
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unindent@1.0.0.zip",
-          "sha256": "10efdf0165e2587a7348df2b5fd5e002cea57d730bd3238db231b61b47c66e56",
-          "size": 1322,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
