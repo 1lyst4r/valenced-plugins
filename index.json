@@ -274,6 +274,29 @@
         }
       }
     },
+    "1lyst4r.clean-forward": {
+      "name": "Clean Forward",
+      "description": "Hold a message and tap Clean Forward to send it elsewhere without the Forwarded label.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.3"
+      },
+      "versions": {
+        "1.0.3": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.clean-forward@1.0.3.zip",
+          "sha256": "f387d540b7dac4b581a0e3b879a4ddcbfc1ac185b4f55328d119f3ceb6807107",
+          "size": 3451,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.confirm-sticker": {
       "name": "Confirm Sticker",
       "description": "Asks before a sticker is sent, so a slip of the finger never sends one by accident.",
@@ -883,6 +906,29 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.link-drawer@1.0.4.zip",
           "sha256": "9428e71714366a7dbb610a982efcc8549dfb9e6ff72739d62c35935b3017e6a7",
           "size": 3198,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.message-count": {
+      "name": "Message Count",
+      "description": "Open someone’s profile ⋯ menu to see their message count in that server or DM.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.1.0"
+      },
+      "versions": {
+        "1.1.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.message-count@1.1.0.zip",
+          "sha256": "931b010086bdaaaa65fac1271389e7bcf81d856a725c4ac304a7b9e9314d03e9",
+          "size": 2629,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
