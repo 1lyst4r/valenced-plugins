@@ -1,11 +1,13 @@
 // Imports
 import { Design } from '@valenced/discord/design'
+import { Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import { createFilterGenerator } from '@valenced/modules/finders/filters'
 import { after } from '@valenced/patcher'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { cloneElement, isValidElement, useRef } from 'react'
+import { cloneElement, isValidElement, useEffect, useRef, useState } from 'react'
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native'
+import { addChannelActions } from '../../shared/channelsheet'
 import { addGuildMenuItem } from '../../shared/guildmenu'
 import { findByProps, openChannel } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
@@ -20,6 +22,7 @@ interface Settings {
 	shortcuts: string[]
 	collapsed: boolean
 	size: 'small' | 'medium' | 'large'
+	side: 'left' | 'right'
 }
 
 type Storage = JsonStorage<Settings>
@@ -29,7 +32,7 @@ interface BarHeight {
 }
 
 // Variables
-const defaults: Settings = { shortcuts: [], collapsed: false, size: 'medium' }
+const defaults: Settings = { shortcuts: [], collapsed: false, size: 'medium', side: 'right' }
 const SERVER = 'guild:'
 const SIZES = {
 	small: { icon: 40, button: 'md' },
@@ -38,6 +41,8 @@ const SIZES = {
 } as const
 const GAP = 8
 const VISIBLE = 4
+const EDGE = 4
+const UNREAD_STORES = ['ReadStateStore', 'GuildReadStateStore', 'UserGuildSettingsStore']
 let barHeight: BarHeight | null | undefined
 
 // Functions
@@ -84,21 +89,109 @@ function toggleShortcut(storage: Storage, id: string) {
 	toast(added ? 'Shortcut added' : 'Shortcut removed')
 }
 
+function move(storage: Storage, id: string, step: number) {
+	const { shortcuts } = read(storage, defaults)
+	const visible = shortcuts.filter(exists)
+	const other = visible[visible.indexOf(id) + step]
+	if (!other) return
+	write(storage, defaults, {
+		shortcuts: shortcuts.map(item => (item === id ? other : item === other ? id : item)),
+	})
+}
+
+function edit(storage: Storage, id: string, name: string) {
+	const visible = read(storage, defaults).shortcuts.filter(exists)
+	const index = visible.indexOf(id)
+	alert('shortcut', name, 'Move or remove this shortcut.', [
+		...(index < visible.length - 1 ? [{ text: 'Move up', onPress: () => move(storage, id, 1) }] : []),
+		...(index > 0 ? [{ text: 'Move down', onPress: () => move(storage, id, -1) }] : []),
+		{ text: 'Remove', variant: 'destructive' as const, onPress: () => toggleShortcut(storage, id) },
+		{ text: 'Cancel' },
+	])
+}
+
+const storeNamed = (name: string) => (Stores as unknown as Record<string, any>)[name]
+
+function unreadOf(id: string) {
+	const guildId = serverOf(id)
+	const key = guildId ?? id
+	const state = storeNamed(guildId ? 'GuildReadStateStore' : 'ReadStateStore')
+	const settings = storeNamed('UserGuildSettingsStore')
+	const muted = guildId
+		? settings?.isMuted?.(guildId)
+		: settings?.isChannelMuted?.(ChannelStore().getChannel(id)?.guild_id, id)
+	return {
+		mentions: (state?.getMentionCount?.(key) ?? 0) as number,
+		unread: !muted && !!state?.hasUnread?.(key),
+	}
+}
+
+function useUnread() {
+	const [, setTick] = useState(0)
+	useEffect(() => {
+		const update = () => setTick(tick => tick + 1)
+		const stores = UNREAD_STORES.map(storeNamed).filter(store => store?.addChangeListener)
+		for (const store of stores) store.addChangeListener(update)
+		return () => {
+			for (const store of stores) store.removeChangeListener(update)
+		}
+	}, [])
+}
+
+function Badge({ mentions, unread }: { mentions: number; unread: boolean }) {
+	if (mentions)
+		return (
+			<View
+				pointerEvents="none"
+				style={{
+					position: 'absolute',
+					top: -EDGE,
+					right: -EDGE,
+					minWidth: 20,
+					height: 20,
+					borderRadius: 10,
+					paddingHorizontal: 4,
+					alignItems: 'center',
+					justifyContent: 'center',
+					backgroundColor: '#da373c',
+				}}
+			>
+				<Design.Text variant="text-xs/bold" style={{ color: '#ffffff' }}>
+					{mentions > 99 ? '99+' : mentions}
+				</Design.Text>
+			</View>
+		)
+	if (!unread) return null
+	return (
+		<View
+			pointerEvents="none"
+			style={{
+				position: 'absolute',
+				top: -2,
+				right: -2,
+				width: 14,
+				height: 14,
+				borderRadius: 7,
+				borderWidth: 2,
+				borderColor: '#1e1f22',
+				backgroundColor: '#ffffff',
+			}}
+		/>
+	)
+}
+
 function Shortcut({ storage, id, size }: { storage: Storage; id: string; size: number }) {
 	const { name, round, icon } = describe(id)
 	const shape = { width: size, height: size, borderRadius: round ? size / 2 : Math.round(size * 0.3) }
+	const { mentions, unread } = unreadOf(id)
+	const status = mentions ? `, ${mentions} unread mentions` : unread ? ', unread' : ''
 
 	return (
 		<Pressable
 			accessibilityRole="button"
-			accessibilityLabel={name}
+			accessibilityLabel={name + status}
 			onPress={() => open(id)}
-			onLongPress={() =>
-				alert('shortcut', name, 'Remove this shortcut?', [
-					{ text: 'Remove', variant: 'destructive', onPress: () => toggleShortcut(storage, id) },
-					{ text: 'Keep' },
-				])
-			}
+			onLongPress={() => edit(storage, id, name)}
 		>
 			{icon ? (
 				<Image source={{ uri: icon }} style={shape} />
@@ -109,6 +202,7 @@ function Shortcut({ storage, id, size }: { storage: Storage; id: string; size: n
 					</Design.Text>
 				</View>
 			)}
+			<Badge mentions={mentions} unread={unread} />
 		</Pressable>
 	)
 }
@@ -119,6 +213,7 @@ function Shortcuts({ storage }: { storage: Storage }) {
 		Omit<ComponentProps<typeof Design.IconButton>, 'icon'> & { icon: ReactNode }
 	>
 	storage.use()
+	useUnread()
 	const height = useBarHeight()
 	const list = useRef<ScrollView>(null)
 	const settings = read(storage, defaults)
@@ -134,15 +229,18 @@ function Shortcuts({ storage }: { storage: Storage }) {
 	const label = collapsed ? 'Show chat shortcuts' : 'Hide chat shortcuts'
 
 	return (
-		<View pointerEvents="box-none" style={{ position: 'absolute', right: 12, bottom: height + GAP, alignItems: 'center' }}>
+		<View
+			pointerEvents="box-none"
+			style={{ position: 'absolute', [settings.side === 'left' ? 'left' : 'right']: 12, bottom: height + GAP, alignItems: 'center' }}
+		>
 			{!collapsed && (
 				<ScrollView
 					ref={list}
-					style={{ flexGrow: 0, maxHeight: VISIBLE * (size.icon + GAP) }}
+					style={{ flexGrow: 0, maxHeight: VISIBLE * (size.icon + GAP) + EDGE }}
 					showsVerticalScrollIndicator={false}
 					onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
 				>
-					<View style={{ gap: GAP, paddingBottom: GAP }}>
+					<View style={{ gap: GAP, paddingTop: EDGE, paddingHorizontal: EDGE, paddingBottom: GAP }}>
 						{[...shortcuts].reverse().map(id => (
 							<Shortcut key={id} storage={storage} id={id} size={size.icon} />
 						))}
@@ -167,6 +265,13 @@ function withShortcuts(tree: unknown, storage: Storage) {
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage, plugin }) {
+		const chatRow = (channelId: string) => ({
+			label: read(jsonStorage, defaults).shortcuts.includes(channelId)
+				? 'Remove Chat Shortcut'
+				: 'Add Chat Shortcut',
+			icon: 'PinIcon',
+			onPress: () => toggleShortcut(jsonStorage, channelId),
+		})
 		const memoNamed = createFilterGenerator(
 			([name]: [string], _id: unknown, exports: any) =>
 				typeof exports?.type === 'function' && (exports.type.displayName ?? exports.type.name) === name,
@@ -186,15 +291,11 @@ export default plugin<{ jsonStorage: Settings }>({
 				}
 			}),
 			addMessageActions(
-				({ channel }) => [
-					{
-						label: read(jsonStorage, defaults).shortcuts.includes(channel.id)
-							? 'Remove Chat Shortcut'
-							: 'Add Chat Shortcut',
-						icon: 'PinIcon',
-						onPress: () => toggleShortcut(jsonStorage, channel.id),
-					},
-				],
+				({ channel }) => [chatRow(channel.id)],
+				error => plugin.reportError(error),
+			),
+			addChannelActions(
+				channel => [chatRow(channel.id)],
 				error => plugin.reportError(error),
 			),
 		)
@@ -202,7 +303,7 @@ export default plugin<{ jsonStorage: Settings }>({
 	SettingsComponent: settingsPage(
 		defaults,
 		[
-			{ type: 'note', text: 'Hold a message to add its channel or DM, or hold a server in your server list to add the server. Hold a shortcut to remove it.' },
+			{ type: 'note', text: 'Hold a DM, channel or message to add it, or hold a server in your server list. Hold a shortcut to move or remove it.' },
 			{ type: 'switch', key: 'collapsed', label: 'Collapse the shortcuts' },
 			{
 				type: 'choice',
@@ -212,6 +313,15 @@ export default plugin<{ jsonStorage: Settings }>({
 					{ label: 'Small', value: 'small' },
 					{ label: 'Medium', value: 'medium' },
 					{ label: 'Large', value: 'large' },
+				],
+			},
+			{
+				type: 'choice',
+				key: 'side',
+				label: 'Side',
+				options: [
+					{ label: 'Left', value: 'left' },
+					{ label: 'Right', value: 'right' },
 				],
 			},
 		],

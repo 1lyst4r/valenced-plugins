@@ -111,6 +111,9 @@ function load(name) {
 		'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx': { default: guildId => [{ label: 'Mark As Read', guildId }] },
 		'modules/guilds_bar/native/GuildsBarGuildMenu.tsx': {},
 		'modules/toast/native/AppToastContainer.tsx': { default: () => jsx('Toasts', {}) },
+		'modules/channel/native/ChannelLongPressActionSheet.tsx': {
+			default: props => jsx(() => jsx(ActionSheet, { children: [jsx(Group, {})] }), props),
+		},
 		'modules/user_profile/native/UserProfileOverflowMenu.tsx': {
 			default: () => jsx('Menu', { children: jsx('ContextMenu', { items: [[{ key: 'block', label: 'Block' }]] }) }),
 		},
@@ -558,15 +561,30 @@ const tests = {
 		t.inner(server).props.onPress()
 		assert.equal(t.log.requests.at(-1).guildId, t.ids.GUILD)
 		assert.equal(t.inner(chat).props.accessibilityLabel, '#general')
-		assert.equal(t.inner(chat).props.children.props.style[0].width, 52)
+		assert.equal(t.inner(chat).props.children[0].props.style[0].width, 52)
 		t.set({ size: 'small' })
 		const small = t.inner(overlay).props.children[0].props.children.props.children
-		assert.equal(t.inner(small[1]).props.children.props.style[0].width, 40)
+		assert.equal(t.inner(small[1]).props.children[0].props.style[0].width, 40)
 		t.jsonStorage.cache.shortcuts.push('gone')
 		assert.equal(t.inner(overlay).props.children[0].props.children.props.children.length, 2)
 		t.jsonStorage.cache.shortcuts.pop()
 		render(overlay)
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		const held = () => {
+			const outer = t.paths['modules/channel/native/ChannelLongPressActionSheet.tsx'].default({ channel: t.channel })
+			return t.inner(outer).props.children.at(-1).props.children[0].props
+		}
+		assert.equal(held().label, 'Remove Chat Shortcut')
+		t.stores.ReadStateStore = { getMentionCount: () => 3, hasUnread: () => true }
+		assert.equal(t.inner(chat).props.accessibilityLabel, '#general, 3 unread mentions')
+		assert.equal(t.inner(t.inner(chat).props.children[1]).props.children.props.children, 3)
+		t.inner(chat).props.onLongPress()
+		const buttons = t.log.alerts.at(-1).actions.props.children
+		assert.equal(buttons.map(button => button.props.text).join(), 'Move up,Remove,Cancel')
+		buttons[0].props.onPress()
+		assert.equal(t.jsonStorage.cache.shortcuts.join(), `guild:${t.ids.GUILD},${t.ids.CHANNEL}`)
+		t.set({ side: 'left' })
+		assert.equal(t.inner(overlay).props.style.left, 12)
 		menu().at(-1).action()
 		await t.press(t.message(), 'Remove Chat Shortcut')
 		assert.equal(t.jsonStorage.cache.shortcuts.length, 0)
@@ -720,6 +738,7 @@ const tests = {
 	},
 	async 'reply-ping-control'(t) {
 		assert.equal(t.emit('CREATE_PENDING_REPLY', { shouldMention: true }).shouldMention, false)
+		assert.equal(t.emit('CREATE_SHALLOW_PENDING_REPLY', { shouldMention: true }).shouldMention, false)
 		t.set({ pingMeOnReplies: true })
 		const out = t.emit('MESSAGE_CREATE', { message: { author: { id: t.ids.FRIEND }, mentions: [], referenced_message: { author: { id: t.ids.ME } } } })
 		assert.equal(out.message.mentions[0].id, t.ids.ME)
@@ -790,6 +809,15 @@ const tests = {
 		assert.equal(t.inner(t.dmHeader('dm').props.children[0]).props.children, '🔥1')
 		assert.equal(t.dmRow('other').props.children[0].props.children.length, 2)
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		t.channels.old = { id: 'old', type: 1, recipients: ['700'] }
+		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => ['old'] }
+		const at = daysAgo => new Date(Date.now() - daysAgo * 86400000).toISOString()
+		t.modules.HTTP.HTTP.get = async () => ({
+			body: [0, 1, 2].flatMap(day => [t.ids.ME, '700'].map(id => ({ type: 0, timestamp: at(day), author: { id } }))),
+		})
+		await t.settle()
+		assert.equal(t.jsonStorage.cache.streaks['700'].count, 3)
+		assert.equal(t.jsonStorage.cache.streaks[t.ids.FRIEND].count, 1)
 	},
 	async 'friend-invites'(t) {
 		render(t.definition.SettingsComponent({}))

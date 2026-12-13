@@ -12,18 +12,19 @@ interface Settings {
 // Variables
 const defaults: Settings = { noPingOnMyReplies: true, pingMeOnReplies: false }
 
+const REPLY_EVENTS = ['CREATE_PENDING_REPLY', 'CREATE_SHALLOW_PENDING_REPLY']
+
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage }) {
 		cleanup(
-			onFluxEventDispatched<{ shouldMention?: boolean }>(
-				'CREATE_PENDING_REPLY',
-				payload => {
+			...REPLY_EVENTS.map(type =>
+				onFluxEventDispatched<{ shouldMention?: boolean }>(type, payload => {
 					if (read(jsonStorage, defaults).noPingOnMyReplies)
 						payload.shouldMention = false
 					return payload
-				},
+				}),
 			),
 			onFluxEventDispatched<{ message?: any }>('MESSAGE_CREATE', payload => {
 				if (!read(jsonStorage, defaults).pingMeOnReplies) return payload
