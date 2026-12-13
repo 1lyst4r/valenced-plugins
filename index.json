@@ -833,13 +833,26 @@
       "description": "Hides the profile pictures of people you pick from the menu on their profile, showing Discord's default one instead.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.hide-avatars@1.0.0.zip",
           "sha256": "2a07bd5dbfa1efde550988b2a85b94280ed70d5de2df78738679fc6828deec33",
           "size": 3962,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.hide-avatars@1.0.1.zip",
+          "sha256": "499ba66fcc5c587270702bcd3834f8e2b01d9835741a7b4fef08772de47a45fd",
+          "size": 3958,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -1244,12 +1257,25 @@
       "description": "Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.media-lock@1.0.0.zip",
           "sha256": "070ff3df29dc7a71ae6ac1558db6f8c855c70359f58bbb9d1bb5b303f0cad235",
+          "size": 1715,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.media-lock@1.0.1.zip",
+          "sha256": "3e67996450073713ff7181b229b13efe4af1e177546fefc71ca51e60046e9e90",
           "size": 1715,
           "dependencies": {
             "valenced.api": {
@@ -1378,13 +1404,26 @@
       "description": "Shows a floating bubble with the avatar of whoever pings you, tap it to open the message.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ping-drop@1.0.0.zip",
           "sha256": "2ff6c570a114924b2057a4be36fb51a984e856ab5598b3d741182a23ee239b8b",
           "size": 6423,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ping-drop@1.0.1.zip",
+          "sha256": "7f65b75e0be11e3d7e2adf6c66e85c58ee6bba05b319a9a17da9cdd08437a7b4",
+          "size": 6411,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
