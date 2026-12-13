@@ -11,6 +11,25 @@ function load(name) {
 	const log = { errors: [], toasts: [], alerts: [], requests: [], fetches: [], dispatched: [], sent: [], local: [], copied: [], inserted: [], profiles: [], shared: [], loaded: [] }
 	const timers = []
 	const handlers = {}
+	const anyHandlers = []
+	const avatars = {
+		getUserAvatarURL: user => `https://cdn.discordapp.com/avatars/${user.id}/face.png`,
+		getUserAvatarSource: user => ({ uri: `https://cdn.discordapp.com/avatars/${user.id}/face.png` }),
+	}
+	const media = {
+		muted: false,
+		video: true,
+		isSelfMute() {
+			return this.muted
+		},
+		isVideoEnabled() {
+			return this.video
+		},
+		addChangeListener(listener) {
+			this.listener = listener
+		},
+		removeChangeListener() {},
+	}
 	const unpatched = []
 
 	const patch = kind => (parent, key, hook) => {
@@ -40,6 +59,7 @@ function load(name) {
 	const Stores = {
 		UserStore: { getUser: id => users[id], getCurrentUser: () => users[ME] },
 		ChannelStore: { getChannel: id => channels[id] },
+		MediaEngineStore: media,
 		GuildStore: { getGuild: id => (id === GUILD ? guild : undefined), getGuilds: () => ({ [GUILD]: guild }) },
 		MessageStore: { getMessage: (_, id) => messages[id] },
 		SelectedChannelStore: { getChannelId: () => 'other' },
@@ -107,6 +127,9 @@ function load(name) {
 	const youBar = { type: () => jsx('Bars', { children: jsx('YouBar', {}) }) }
 	const modules = {
 		Svg: { Svg: 'Svg', Circle: 'Circle' },
+		getUserAvatarURL: avatars,
+		getUserAvatarSource: avatars,
+		toggleSelfMute: { toggleSelfMute: () => (media.muted = !media.muted) },
 		useYouBarTotalHeight: { useYouBarTotalHeight: () => 80 },
 		transitionToGuild: { transitionToGuild: guildId => log.requests.push({ method: 'guild', guildId }) },
 		canUserUse: { CLIENT_THEMES: 'themes', canUserUse: () => false },
@@ -257,6 +280,10 @@ function load(name) {
 					;(handlers[type] ??= []).push(handler)
 					return () => {}
 				},
+				onAnyFluxEventDispatched: handler => {
+					anyHandlers.push(handler)
+					return () => {}
+				},
 			},
 		},
 		modules: {
@@ -362,7 +389,9 @@ function load(name) {
 		set: changes => {
 			jsonStorage.cache = { ...jsonStorage.cache, ...changes }
 		},
-		emit: (type, payload) => (handlers[type] ?? []).reduce((value, handler) => (value ? handler(value) : value), { type, ...payload }),
+		emit: (type, payload) => [...(handlers[type] ?? []), ...anyHandlers].reduce((value, handler) => (value ? handler(value) : value), { type, ...payload }),
+		avatars,
+		media,
 		row: record => new rowManager().generate({ message: record }),
 		send: content => {
 			modules.messageActions.sendMessage(CHANNEL, { content })
@@ -542,6 +571,35 @@ const tests = {
 		await t.press(t.message(), 'Remove Chat Shortcut')
 		assert.equal(t.jsonStorage.cache.shortcuts.length, 0)
 		assert.equal(t.inner(overlay), null)
+	},
+	async 'hide-avatars'(t) {
+		const friend = { id: t.ids.FRIEND }
+		const menu = () => t.paths['modules/user_profile/native/UserProfileOverflowMenu.tsx'].default({ user: friend })
+		const item = () => menu().props.children.props.items[0].at(-1)
+		assert.equal(t.avatars.getUserAvatarURL(friend), `https://cdn.discordapp.com/avatars/${t.ids.FRIEND}/face.png`)
+		assert.equal(item().label, 'Hide Profile Picture')
+		item().action()
+		assert.match(t.avatars.getUserAvatarURL(friend), /embed\/avatars\/\d\.png$/)
+		assert.match(t.avatars.getUserAvatarSource(friend).uri, /embed\/avatars/)
+		assert.equal(t.avatars.getUserAvatarURL({ id: t.ids.ME }), `https://cdn.discordapp.com/avatars/${t.ids.ME}/face.png`)
+		const event = t.emit('MESSAGE_CREATE', { message: { embeds: [{ author: { icon_url: `https://cdn.discordapp.com/avatars/${t.ids.FRIEND}/face.png` } }] } })
+		assert.match(event.message.embeds[0].author.icon_url, /embed\/avatars/)
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		assert.equal(item().label, 'Show Profile Picture')
+		item().action()
+		assert.equal(t.avatars.getUserAvatarURL(friend), `https://cdn.discordapp.com/avatars/${t.ids.FRIEND}/face.png`)
+	},
+	async 'media-lock'(t) {
+		assert.equal(t.media.muted, true)
+		assert.equal(t.log.dispatched.at(-1).enabled, false)
+		assert.equal(t.emit('AUDIO_TOGGLE_SELF_MUTE', {}), undefined)
+		assert.match(t.log.toasts.at(-1), /mic muted/)
+		assert.equal(t.emit('MEDIA_ENGINE_SET_VIDEO_ENABLED', { enabled: true }), undefined)
+		assert.ok(t.emit('MEDIA_ENGINE_SET_VIDEO_ENABLED', { enabled: false }))
+		t.media.muted = false
+		t.media.listener()
+		await t.settle()
+		assert.equal(t.media.muted, true)
 	},
 	async 'ping-drop'(t) {
 		const host = () => t.paths['modules/toast/native/AppToastContainer.tsx'].default({})

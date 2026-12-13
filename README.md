@@ -18,11 +18,13 @@ https://1lyst4r.github.io/valenced-plugins/
 | DM Streaks | Shows a 🔥 streak next to friends in your DM list for every day in a row you both send a message. |
 | Emoji Server Pins | Pin servers so their emojis come first in the emoji picker. Hold a server in your server list to pin it. |
 | Friend Invites | Create, share and revoke your friend invite links, and see when each one expires, from the plugin settings. |
+| Hide Avatars | Hides the profile pictures of people you pick from the menu on their profile, showing Discord's default one instead. |
 | Ignore Activities | Hide chosen games or music from the activity shown on your profile, or hide all games or all listening. |
 | Ignore Calls | Incoming calls stop ringing. Choose Always Ring in someone’s profile ⋯ menu to let their calls through. |
 | Kaomoji | Adds a ツ button next to the emoji button. Tap a face to add it to your message, or hold to send it. |
 | Left on Read | Marks DMs where the other person spoke last with Unanswered in your DM list, so no one gets forgotten. |
 | Link Drawer | Type /links to see every link posted in the last 100 messages of a channel. |
+| Media Lock | Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on. |
 | Message Count | Open someone’s profile ⋯ menu to see their message count in that server or DM. |
 | Pick Someone | Use /pick to choose a random person who recently talked in the channel, with an optional reason. |
 | Ping Drop | Shows a floating bubble with the avatar of whoever pings you, tap it to open the message. |

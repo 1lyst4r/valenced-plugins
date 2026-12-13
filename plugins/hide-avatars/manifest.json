@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.hide-avatars",
+	"name": "Hide Avatars",
+	"description": "Hides the profile pictures of people you pick from the menu on their profile, showing Discord's default one instead.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
