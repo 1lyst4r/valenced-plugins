@@ -207,7 +207,7 @@
       "description": "Pin channels, DMs and servers as floating icons above the bottom bar and open them with one tap.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.2.0"
       },
       "versions": {
         "1.0.1": {
@@ -266,6 +266,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.chat-shortcuts@1.1.0.zip",
           "sha256": "19b1db459489cfc8f1589f6fa318808e3f25b268e152eaee9a5a59f1bf99b603",
           "size": 5799,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.2.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.chat-shortcuts@1.2.0.zip",
+          "sha256": "1bfbda078d76cdd8b3c9cda3ab1cbc0c818fbb8ab9541629fdc150e5a784e538",
+          "size": 5971,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
