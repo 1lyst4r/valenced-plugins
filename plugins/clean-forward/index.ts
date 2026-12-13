@@ -47,7 +47,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(
 			onFluxEventDispatched<{ channelId?: string }>('CHANNEL_SELECT', payload => {
 				const id = payload.channelId
-				if (id && ChannelStore().getChannel(id)) {
+				if (jsonStorage.loaded && id && ChannelStore().getChannel(id)) {
 					const { recent } = read(jsonStorage, defaults)
 					write(jsonStorage, defaults, {
 						recent: [id, ...recent.filter(other => other !== id)].slice(0, 12),

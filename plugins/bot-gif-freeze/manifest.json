@@ -4,7 +4,7 @@
 	"name": "Bot GIF Freeze",
 	"description": "Stops GIFs sent by bots from playing on their own. Hold one and tap Play GIF to watch it.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

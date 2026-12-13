@@ -427,6 +427,10 @@ const tests = {
 	},
 	async 'chat-stats'(t) {
 		const mine = { id: '1', author: { id: t.ids.ME } }
+		t.jsonStorage.loaded = false
+		t.emit('MESSAGE_CREATE', { message: mine })
+		assert.equal(t.jsonStorage.cache.total ?? 0, 0)
+		t.jsonStorage.loaded = true
 		t.emit('MESSAGE_CREATE', { optimistic: true, message: mine })
 		t.emit('MESSAGE_CREATE', { message: mine })
 		t.emit('MESSAGE_CREATE', { message: mine })
@@ -557,10 +561,10 @@ const tests = {
 		assert.ok(t.log.dispatched[0].message.embeds[0].video)
 	},
 	async 'link-drawer'(t) {
-		t.modules.HTTP.HTTP.get = async () => ({ ok: true, status: 200, body: [{ content: 'see https://example.com/a, and (https://example.com/b)', author: { username: 'pal' } }] })
+		t.modules.HTTP.HTTP.get = async () => ({ ok: true, status: 200, body: [{ content: 'see https://example.com/a, and (https://example.com/b) https://youtu.be/x_ __https://example.com/c__', author: { username: 'pal' } }] })
 		await t.run('links')
 		const rows = t.log.alerts[0].extraContent.props.children.props.children
-		assert.deepEqual([...rows.map(row => row.props.label)], ['example.com/a · pal', 'example.com/b · pal'])
+		assert.deepEqual([...rows.map(row => row.props.label)], ['example.com/a · pal', 'example.com/b · pal', 'youtu.be/x_ · pal', 'example.com/c · pal'])
 		rows[0].props.onPress()
 		await t.settle()
 		assert.equal(t.log.alerts[1].extraContent.props.children.props.children, 'https://example.com/a')
@@ -652,6 +656,11 @@ const tests = {
 		t.set({ guilds: [] })
 		await t.settle()
 		assert.equal(t.log.requests.at(-1).muted, false)
+		t.set({ muted: [t.ids.GUILD] })
+		const before = t.log.requests.length
+		t.stop()
+		assert.equal(t.log.requests.length, before + 1)
+		assert.equal(t.jsonStorage.cache.muted.length, 0)
 	},
 	async 'unit-converter'(t) {
 		const row = t.row(t.message({ content: 'I ran 10 miles at 72F' }))

@@ -16,17 +16,21 @@ const URLS = /https?:\/\/[^\s<>|"`]+/g
 const MAX = 40
 
 // Functions
-const trim = (url: string) => {
-	let result = url.replace(/[.,;:!?'*_~\]]+$/, '')
-	while (result.endsWith(')') && !result.includes('(')) result = result.slice(0, -1)
+const count = (text: string, char: string) => text.split(char).length - 1
+
+const trim = (url: string, underscored: boolean) => {
+	const punctuation = underscored ? /[.,;:!?'*_~\]]$/ : /[.,;:!?'*~\]]$/
+	let result = url
+	while (punctuation.test(result) || (result.endsWith(')') && count(result, ')') > count(result, '(')))
+		result = result.slice(0, -1)
 	return result
 }
 
 function linksIn(messages: any[]) {
 	const links = new Map<string, Link>()
 	for (const message of messages)
-		for (const found of (message.content ?? '').match(URLS) ?? []) {
-			const url = trim(found)
+		for (const found of String(message.content ?? '').matchAll(URLS)) {
+			const url = trim(found[0], found.input[found.index - 1] === '_')
 			if (!links.has(url))
 				links.set(url, {
 					url,

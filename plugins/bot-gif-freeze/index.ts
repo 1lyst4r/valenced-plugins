@@ -30,11 +30,13 @@ function remember(set: Set<string>, id: string) {
 	if (set.size > KEEP * 4) set.delete(set.values().next().value!)
 }
 
+const frozenUrl = (url: string) => url.endsWith('format=png')
+
 const still = (url: string) =>
 	`${url}${url.endsWith('?') || url.endsWith('&') ? '' : url.includes('?') ? '&' : '?'}format=png`
 
 function freezeImage(image: any) {
-	if (!image?.proxy_url || !PROXY.test(image.proxy_url)) return image
+	if (!image?.proxy_url || !PROXY.test(image.proxy_url) || frozenUrl(image.proxy_url)) return image
 	if (!GIF.test(image.url ?? '') && !GIF.test(image.proxy_url)) return image
 	const url = still(image.proxy_url)
 	return { ...image, url, proxy_url: url }
@@ -42,12 +44,14 @@ function freezeImage(image: any) {
 
 function freezeAttachment(attachment: any) {
 	const gif = attachment.content_type === 'image/gif' || GIF.test(attachment.filename ?? '')
-	if (!gif || !attachment.proxy_url || !PROXY.test(attachment.proxy_url)) return attachment
+	if (!gif || !attachment.proxy_url || !PROXY.test(attachment.proxy_url) || frozenUrl(attachment.proxy_url))
+		return attachment
 	return { ...attachment, content_type: 'image/png', proxy_url: still(attachment.proxy_url) }
 }
 
 function freezeEmbed(embed: any) {
 	if (embed.type === 'gifv' && embed.thumbnail?.proxy_url && PROXY.test(embed.thumbnail.proxy_url)) {
+		if (frozenUrl(embed.thumbnail.proxy_url)) return embed
 		const url = still(embed.thumbnail.proxy_url)
 		const image = { ...embed, type: 'image', thumbnail: { ...embed.thumbnail, url, proxy_url: url } }
 		delete image.video

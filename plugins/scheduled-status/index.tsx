@@ -48,7 +48,9 @@ function current(schedule: string) {
 
 	const date = new Date()
 	const now = date.getHours() * 60 + date.getMinutes()
-	return entries.filter(entry => entry.at <= now).pop() ?? entries[entries.length - 1]
+	const today = entries.filter(entry => entry.at <= now).pop()
+	if (!today) date.setDate(date.getDate() - 1)
+	return { ...(today ?? entries[entries.length - 1]!), day: date.toDateString() }
 }
 
 // Plugin
@@ -63,7 +65,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			const entry = current(schedule)
 			if (!entry) return
 
-			const key = `${entry.at} ${entry.text}`
+			const key = `${entry.day} ${entry.at} ${entry.text}`
 			if (key === applied) return
 			const setting = customStatus()
 			if (typeof setting?.updateSetting !== 'function') return

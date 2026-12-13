@@ -38,10 +38,13 @@ export default plugin<{ jsonStorage: Settings }>({
 	start({ cleanup, jsonStorage }) {
 		let stopped = false
 
-		const setMuted = (guildId: string, muted: boolean) =>
-			findByProps<{
+		const setMuted = (guildId: string, muted: boolean) => {
+			const actions = findByProps<{
 				updateGuildNotificationSettings(guildId: string, settings: { muted: boolean }): unknown
-			}>('updateGuildNotificationSettings')?.updateGuildNotificationSettings(guildId, { muted })
+			}>('updateGuildNotificationSettings')
+			actions?.updateGuildNotificationSettings(guildId, { muted })
+			return !!actions
+		}
 
 		const apply = () => {
 			if (!jsonStorage.loaded) return
@@ -56,13 +59,12 @@ export default plugin<{ jsonStorage: Settings }>({
 
 			for (const guildId of wanted) {
 				if (muted.has(guildId) || GuildSettings.isMuted(guildId)) continue
-				setMuted(guildId, true)
+				if (!setMuted(guildId, true)) continue
 				muted.add(guildId)
 				changed = true
 			}
 			for (const guildId of muted) {
-				if (wanted.includes(guildId)) continue
-				setMuted(guildId, false)
+				if (wanted.includes(guildId) || !setMuted(guildId, false)) continue
 				muted.delete(guildId)
 				changed = true
 			}
@@ -77,6 +79,10 @@ export default plugin<{ jsonStorage: Settings }>({
 		setTimeout(tick, 10000)
 		cleanup(() => {
 			stopped = true
+			if (!jsonStorage.loaded) return
+			const { muted } = read(jsonStorage, defaults)
+			const left = muted.filter(guildId => !setMuted(guildId, false))
+			if (left.length !== muted.length) write(jsonStorage, defaults, { muted: left })
 		})
 	},
 	SettingsComponent: settingsPage(

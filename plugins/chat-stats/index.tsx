@@ -53,7 +53,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(
 			onFluxEventDispatched<Created>('MESSAGE_CREATE', payload => {
 				const { message, optimistic } = payload
-				if (optimistic || !message || (message.flags ?? 0) & EPHEMERAL) return payload
+				if (!jsonStorage.loaded || optimistic || !message || (message.flags ?? 0) & EPHEMERAL) return payload
 				if (message.author?.id !== UserStore().getCurrentUser()?.id || seen.has(message.id)) return payload
 
 				seen.add(message.id)

@@ -45,8 +45,15 @@ export default plugin<{ jsonStorage: Settings }>({
 			let result = cache.get(video)
 			if (!result) {
 				result = fetch(`https://sponsor.ajay.app/api/branding?videoID=${video}`)
-					.then(response => (response.ok ? (response.json() as Promise<Branding>) : null))
-					.catch(() => null)
+					.then(response => {
+						if (response.ok) return response.json() as Promise<Branding>
+						if (response.status !== 404) cache.delete(video)
+						return null
+					})
+					.catch(() => {
+						cache.delete(video)
+						return null
+					})
 				cache.set(video, result)
 				if (cache.size > 500) cache.delete(cache.keys().next().value!)
 			}

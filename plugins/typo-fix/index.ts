@@ -98,9 +98,10 @@ export default plugin({
 							string,
 							{ content?: string },
 							unknown,
-							{ messageReference?: unknown; attachmentsToUpload?: unknown[] } | undefined,
+							{ messageReference?: unknown; attachmentsToUpload?: unknown[]; stickerIds?: unknown[] } | undefined,
 						]
-						if (options?.messageReference || options?.attachmentsToUpload?.length) return send()
+						if (options?.messageReference || options?.attachmentsToUpload?.length || options?.stickerIds?.length)
+							return send()
 
 						const correction = parseCorrection(message?.content ?? '')
 						if (!correction) return send()
