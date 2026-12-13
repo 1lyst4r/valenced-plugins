@@ -43,7 +43,7 @@ function load(name) {
 		GuildStore: { getGuild: id => (id === GUILD ? guild : undefined), getGuilds: () => ({ [GUILD]: guild }) },
 		MessageStore: { getMessage: (_, id) => messages[id] },
 		SelectedChannelStore: { getChannelId: () => 'other' },
-		RelationshipStore: { getPendingCount: () => 4 },
+		RelationshipStore: { getPendingCount: () => 4, isBlocked: () => false, isFriend: id => id !== 'stranger' },
 		MessageRequestStore: { getMessageRequestsCount: () => 2 },
 		LocalActivityStore: {
 			getActivities: () => [{ name: 'Spotify', type: 2 }, { name: 'Chess', type: 0 }],
@@ -90,6 +90,7 @@ function load(name) {
 		'modules/chat_input/native/action_buttons/ChatInputActionButton.tsx': { default: 'ActionButton' },
 		'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx': { default: guildId => [{ label: 'Mark As Read', guildId }] },
 		'modules/guilds_bar/native/GuildsBarGuildMenu.tsx': {},
+		'modules/toast/native/AppToastContainer.tsx': { default: () => jsx('Toasts', {}) },
 		'modules/user_profile/native/UserProfileOverflowMenu.tsx': {
 			default: () => jsx('Menu', { children: jsx('ContextMenu', { items: [[{ key: 'block', label: 'Block' }]] }) }),
 		},
@@ -105,6 +106,7 @@ function load(name) {
 	const questMenu = { default: () => jsx('Sheet', { children: [jsx('RowGroup', { hasIcons: true, children: 'first' })] }) }
 	const youBar = { type: () => jsx('Bars', { children: jsx('YouBar', {}) }) }
 	const modules = {
+		Svg: { Svg: 'Svg', Circle: 'Circle' },
 		useYouBarTotalHeight: { useYouBarTotalHeight: () => 80 },
 		transitionToGuild: { transitionToGuild: guildId => log.requests.push({ method: 'guild', guildId }) },
 		canUserUse: { CLIENT_THEMES: 'themes', canUserUse: () => false },
@@ -180,6 +182,7 @@ function load(name) {
 				useState: initial => [initial, () => {}],
 				useEffect: effect => effect(),
 				useRef: initial => ({ current: initial }),
+				useReducer: () => [0, () => {}],
 				createElement: (type, props) => jsx(type, props),
 				isValidElement: value => !!value && typeof value === 'object' && 'props' in value,
 				Children: { toArray: children => [children].flat().filter(Boolean) },
@@ -193,6 +196,30 @@ function load(name) {
 				View: 'View',
 				Image: 'Image',
 				Pressable: 'Pressable',
+				Animated: {
+					Value: class {
+						constructor(value) {
+							this.value = value
+						}
+						setValue(value) {
+							this.value = value
+						}
+						stopAnimation(callback) {
+							callback?.(this.value)
+						}
+						interpolate() {
+							return this
+						}
+					},
+					View: 'AnimatedView',
+					spring: () => ({ start() {} }),
+					timing: () => ({ start() {} }),
+					parallel: () => ({ start() {} }),
+					createAnimatedComponent: component => component,
+				},
+				PanResponder: { create: config => ({ panHandlers: config }) },
+				Easing: { linear: value => value },
+				Vibration: { vibrate: () => (vibrations += 1) },
 				Linking: { openURL() {} },
 				Share: { share: value => log.shared.push(value) },
 			},
@@ -377,6 +404,8 @@ function load(name) {
 	}
 }
 
+let vibrations = 0
+
 function render(element) {
 	if (Array.isArray(element)) return element.forEach(render)
 	if (!element || typeof element !== 'object') return
@@ -513,6 +542,44 @@ const tests = {
 		await t.press(t.message(), 'Remove Chat Shortcut')
 		assert.equal(t.jsonStorage.cache.shortcuts.length, 0)
 		assert.equal(t.inner(overlay), null)
+	},
+	async 'ping-drop'(t) {
+		const host = () => t.paths['modules/toast/native/AppToastContainer.tsx'].default({})
+		const layer = () => host().props.children[1]
+		const bubbles = () => t.inner(layer())?.props.children ?? []
+		const ping = (id, extra = {}) => ({ message: { id, type: 0, channel_id: t.ids.CHANNEL, author: { id: t.ids.FRIEND }, content: 'hey', mentions: [{ id: t.ids.ME }], mention_roles: [], mention_everyone: false, ...extra } })
+		t.emit('MESSAGE_CREATE', ping('m1'))
+		t.emit('MESSAGE_CREATE', ping('m2'))
+		assert.equal(bubbles().length, 1)
+		assert.equal(bubbles()[0].props.ping.count, 2)
+		t.emit('MESSAGE_CREATE', ping('m3', { mentions: [] }))
+		t.emit('MESSAGE_CREATE', ping('m4', { author: { id: t.ids.ME } }))
+		assert.equal(bubbles()[0].props.ping.count, 2)
+		render(layer())
+		t.inner(bubbles()[0]).props.onPanResponderRelease(null, { dy: -100, vy: -1 })
+		assert.equal(bubbles()[0].props.ping.leaving, true)
+		await t.settle()
+		assert.equal(bubbles().length, 0)
+		t.emit('MESSAGE_CREATE', ping('m5'))
+		t.emit('MESSAGE_DELETE', { id: 'm5' })
+		assert.equal(bubbles()[0].props.ping.leaving, true)
+		await t.settle()
+		t.emit('MESSAGE_CREATE', ping('m6'))
+		t.emit('CHANNEL_SELECT', { channelId: t.ids.CHANNEL })
+		await t.settle()
+		assert.equal(bubbles().length, 0)
+		t.set({ friendsOnly: true, vibrate: true, layout: 'stack', showPlace: true })
+		t.emit('MESSAGE_CREATE', ping('m7', { author: { id: 'stranger' } }))
+		assert.equal(bubbles().length, 0)
+		t.emit('MESSAGE_CREATE', ping('m8'))
+		t.emit('MESSAGE_CREATE', ping('m9', { author: { id: 'pal' } }))
+		assert.equal(vibrations, 2)
+		const [first, second] = bubbles()
+		assert.equal(first.props.overlap, false)
+		assert.equal(first.props.label, undefined)
+		assert.equal(second.props.overlap, true)
+		assert.equal(second.props.label, '#general')
+		render(layer())
 	},
 	async 'quote-jar'(t) {
 		await t.press(t.message({ content: 'ship it @everyone' }), 'Add to Quote Jar')

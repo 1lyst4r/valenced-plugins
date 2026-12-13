@@ -25,6 +25,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Link Drawer | Type /links to see every link posted in the last 100 messages of a channel. |
 | Message Count | Open someone’s profile ⋯ menu to see their message count in that server or DM. |
 | Pick Someone | Use /pick to choose a random person who recently talked in the channel, with an optional reason. |
+| Ping Drop | Shows a floating bubble with the avatar of whoever pings you, tap it to open the message. |
 | Quest Duration | Shows how long a video quest takes in its ⋯ menu, on the Quests page and in the quest dock. |
 | Quiet Hours | Mutes the servers you pick during the hours you set and unmutes them afterwards. |
 | Quote Jar | Hold a message to save it to your quote jar, then post a random saved quote with /jar. |
