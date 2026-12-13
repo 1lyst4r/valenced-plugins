@@ -828,6 +828,29 @@
         }
       }
     },
+    "1lyst4r.hide-avatars": {
+      "name": "Hide Avatars",
+      "description": "Hides the profile pictures of people you pick from the menu on their profile, showing Discord's default one instead.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.hide-avatars@1.0.0.zip",
+          "sha256": "2a07bd5dbfa1efde550988b2a85b94280ed70d5de2df78738679fc6828deec33",
+          "size": 3962,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.ignore-activities": {
       "name": "Ignore Activities",
       "description": "Hide chosen games or music from the activity shown on your profile, or hide all games or all listening.",
@@ -1216,6 +1239,29 @@
         }
       }
     },
+    "1lyst4r.media-lock": {
+      "name": "Media Lock",
+      "description": "Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.media-lock@1.0.0.zip",
+          "sha256": "070ff3df29dc7a71ae6ac1558db6f8c855c70359f58bbb9d1bb5b303f0cad235",
+          "size": 1715,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.message-count": {
       "name": "Message Count",
       "description": "Open someone’s profile ⋯ menu to see their message count in that server or DM.",
@@ -1316,6 +1362,29 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.pick-someone@1.0.4.zip",
           "sha256": "f82e33dd2ceaca27e55b58379495cee7b96d6d0c27c9dbd1490fc47eaa00fc72",
           "size": 2739,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.ping-drop": {
+      "name": "Ping Drop",
+      "description": "Shows a floating bubble with the avatar of whoever pings you, tap it to open the message.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.ping-drop@1.0.0.zip",
+          "sha256": "2ff6c570a114924b2057a4be36fb51a984e856ab5598b3d741182a23ee239b8b",
+          "size": 6423,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
