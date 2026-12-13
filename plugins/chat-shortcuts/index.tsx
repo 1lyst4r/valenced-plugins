@@ -19,6 +19,7 @@ import type { ComponentProps, ComponentType, ReactNode } from 'react'
 interface Settings {
 	shortcuts: string[]
 	collapsed: boolean
+	size: 'small' | 'medium' | 'large'
 }
 
 type Storage = JsonStorage<Settings>
@@ -28,20 +29,29 @@ interface BarHeight {
 }
 
 // Variables
-const defaults: Settings = { shortcuts: [], collapsed: false }
+const defaults: Settings = { shortcuts: [], collapsed: false, size: 'medium' }
 const SERVER = 'guild:'
-const SIZE = 52
+const SIZES = {
+	small: { icon: 40, button: 'md' },
+	medium: { icon: 52, button: 'lg' },
+	large: { icon: 64, button: 'lg' },
+} as const
 const GAP = 8
 const VISIBLE = 4
-let barHeight: BarHeight | undefined
+let barHeight: BarHeight | null | undefined
 
 // Functions
 function useBarHeight() {
-	barHeight ??= findByProps<BarHeight>('useYouBarTotalHeight')
-	return barHeight?.useYouBarTotalHeight() ?? 96
+	if (barHeight === undefined) barHeight = findByProps<BarHeight>('useYouBarTotalHeight') ?? null
+	return barHeight ? barHeight.useYouBarTotalHeight() : 96
 }
 
 const serverOf = (id: string) => (id.startsWith(SERVER) ? id.slice(SERVER.length) : undefined)
+
+function exists(id: string) {
+	const guildId = serverOf(id)
+	return guildId ? !!GuildStore().getGuild(guildId) : !!ChannelStore().getChannel(id)
+}
 
 function describe(id: string) {
 	const channel = serverOf(id) ? undefined : ChannelStore().getChannel(id)
@@ -74,9 +84,9 @@ function toggleShortcut(storage: Storage, id: string) {
 	toast(added ? 'Shortcut added' : 'Shortcut removed')
 }
 
-function Shortcut({ storage, id }: { storage: Storage; id: string }) {
+function Shortcut({ storage, id, size }: { storage: Storage; id: string; size: number }) {
 	const { name, round, icon } = describe(id)
-	const shape = { width: SIZE, height: SIZE, borderRadius: round ? SIZE / 2 : 16 }
+	const shape = { width: size, height: size, borderRadius: round ? size / 2 : Math.round(size * 0.3) }
 
 	return (
 		<Pressable
@@ -111,7 +121,10 @@ function Shortcuts({ storage }: { storage: Storage }) {
 	storage.use()
 	const height = useBarHeight()
 	const list = useRef<ScrollView>(null)
-	const { shortcuts, collapsed } = read(storage, defaults)
+	const settings = read(storage, defaults)
+	const { collapsed } = settings
+	const size = SIZES[settings.size] ?? SIZES.medium
+	const shortcuts = settings.shortcuts.filter(exists)
 	if (!shortcuts.length) return null
 
 	const Chevron = lookupGeneratedIconComponent(
@@ -125,21 +138,21 @@ function Shortcuts({ storage }: { storage: Storage }) {
 			{!collapsed && (
 				<ScrollView
 					ref={list}
-					style={{ flexGrow: 0, maxHeight: VISIBLE * (SIZE + GAP) }}
+					style={{ flexGrow: 0, maxHeight: VISIBLE * (size.icon + GAP) }}
 					showsVerticalScrollIndicator={false}
 					onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
 				>
 					<View style={{ gap: GAP, paddingBottom: GAP }}>
 						{[...shortcuts].reverse().map(id => (
-							<Shortcut key={id} storage={storage} id={id} />
+							<Shortcut key={id} storage={storage} id={id} size={size.icon} />
 						))}
 					</View>
 				</ScrollView>
 			)}
 			{Chevron ? (
-				<IconButton size="lg" variant="secondary" icon={<Chevron size="md" />} accessibilityLabel={label} onPress={toggle} />
+				<IconButton size={size.button} variant="secondary" icon={<Chevron size="md" />} accessibilityLabel={label} onPress={toggle} />
 			) : (
-				<Button size="lg" variant="secondary" text={collapsed ? 'Show' : 'Hide'} accessibilityLabel={label} onPress={toggle} />
+				<Button size={size.button} variant="secondary" text={collapsed ? 'Show' : 'Hide'} accessibilityLabel={label} onPress={toggle} />
 			)}
 		</View>
 	)
@@ -191,6 +204,16 @@ export default plugin<{ jsonStorage: Settings }>({
 		[
 			{ type: 'note', text: 'Hold a message to add its channel or DM, or hold a server in your server list to add the server. Hold a shortcut to remove it.' },
 			{ type: 'switch', key: 'collapsed', label: 'Collapse the shortcuts' },
+			{
+				type: 'choice',
+				key: 'size',
+				label: 'Size',
+				options: [
+					{ label: 'Small', value: 'small' },
+					{ label: 'Medium', value: 'medium' },
+					{ label: 'Large', value: 'large' },
+				],
+			},
 		],
 		({ storage, values }) => {
 			const { TableRowGroup, TableSwitchRow } = Design

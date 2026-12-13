@@ -500,6 +500,13 @@ const tests = {
 		t.inner(server).props.onPress()
 		assert.equal(t.log.requests.at(-1).guildId, t.ids.GUILD)
 		assert.equal(t.inner(chat).props.accessibilityLabel, '#general')
+		assert.equal(t.inner(chat).props.children.props.style[0].width, 52)
+		t.set({ size: 'small' })
+		const small = t.inner(overlay).props.children[0].props.children.props.children
+		assert.equal(t.inner(small[1]).props.children.props.style[0].width, 40)
+		t.jsonStorage.cache.shortcuts.push('gone')
+		assert.equal(t.inner(overlay).props.children[0].props.children.props.children.length, 2)
+		t.jsonStorage.cache.shortcuts.pop()
 		render(overlay)
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 		menu().at(-1).action()
