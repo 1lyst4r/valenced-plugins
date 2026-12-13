@@ -26,6 +26,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Link Drawer | Type /links to see every link posted in the last 100 messages of a channel. |
 | Media Lock | Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on. |
 | Message Count | Open someone’s profile ⋯ menu to see their message count in that server or DM. |
+| Multi Copy | Hold a message and tap Multi Copy to tick several messages and copy them as clean text. |
 | Pick Someone | Use /pick to choose a random person who recently talked in the channel, with an optional reason. |
 | Ping Drop | Shows a floating bubble with the avatar of whoever pings you, tap it to open the message. |
 | Quest Duration | Shows how long a video quest takes in its ⋯ menu, on the Quests page and in the quest dock. |

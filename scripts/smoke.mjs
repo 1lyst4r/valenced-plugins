@@ -687,6 +687,30 @@ const tests = {
 		const text = t.log.alerts[0].extraContent.props.children.props.children
 		assert.equal(text, 'Pal: one\n\n▶ Pal: two\n\nPal: three')
 	},
+	async 'multi-copy'(t) {
+		const first = t.message({ id: '400000000000000001', content: 'earlier one' })
+		const second = t.message({ id: '400000000000000002', content: `hi <@${t.ids.ME}> <:wave:1>` })
+		const third = t.message({ id: '400000000000000003', content: '', attachments: [{ filename: 'map.png' }] })
+		t.stores.MessageStore.getMessages = () => ({ toArray: () => [third, first, second] })
+		await t.press(second, 'Multi Copy')
+		const modal = t.log.alerts[0]
+		const picker = modal.extraContent
+		const rows = () => [t.inner(picker).props.children.props.children].flat(2).filter(Boolean)
+		assert.equal(rows().map(row => row.props.label).join(), 'Show earlier,Pal,Pal')
+		rows()[2].props.onPress()
+		modal.actions.props.children[0].props.onPress()
+		assert.equal(t.log.copied.at(-1), 'Pal: hi @Me :wave:\nPal: [map.png]')
+		rows()[1].props.onPress()
+		rows()[2].props.onPress()
+		modal.actions.props.children[0].props.onPress()
+		assert.equal(t.log.copied.length, 1)
+		rows()[0].props.onPress()
+		t.set({ names: false })
+		rows()[1].props.onPress()
+		modal.actions.props.children[0].props.onPress()
+		assert.equal(t.log.copied.at(-1), 'hi @Me :wave:')
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+	},
 	async 'typo-fix'(t) {
 		const id = (BigInt(Date.now() - 1420070400000) << 22n).toString()
 		const own = t.message({ id, content: 'Thier going to https://thier.example', author: t.users[t.ids.ME] })
