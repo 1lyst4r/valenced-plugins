@@ -71,7 +71,7 @@ export default plugin<{ jsonStorage: Settings }>({
 					{
 						name: 'mystats',
 						description: 'Show how many messages you send',
-						run: () => alert('ported-chat-stats', 'Your messages', describe(read(jsonStorage, defaults))),
+						run: () => alert('chat-stats', 'Your messages', describe(read(jsonStorage, defaults))),
 					},
 				],
 				error => plugin.reportError(error),

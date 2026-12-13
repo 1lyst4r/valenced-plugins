@@ -4,7 +4,7 @@
 	"name": "Typo Fix",
 	"description": "Send *word right after a message to fix the closest typo in it instead of sending a new message.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.4",
+	"version": "1.0.5",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

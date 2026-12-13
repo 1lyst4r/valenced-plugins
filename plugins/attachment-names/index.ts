@@ -17,7 +17,7 @@ export default plugin({
 										const names = message.attachments
 											.map(attachment => attachment.filename)
 											.join('\n')
-										alert('ported-attachment-names', 'Attachment Names', names, [
+										alert('attachment-names', 'Attachment Names', names, [
 											{
 												text: 'Copy',
 												variant: 'primary',

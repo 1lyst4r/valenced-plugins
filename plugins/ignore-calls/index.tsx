@@ -57,7 +57,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		}
 
 		cleanup(
-			addProfileMenuItem('ported-always-ring', userId => {
+			addProfileMenuItem('always-ring', userId => {
 				if (userId === UserStore().getCurrentUser()?.id) return null
 				const ringing = allowedIn(jsonStorage).includes(userId)
 				return {

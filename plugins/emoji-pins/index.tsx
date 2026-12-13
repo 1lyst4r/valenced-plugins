@@ -3,6 +3,7 @@ import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { onModule } from '../../shared/dmrow'
+import { addGuildMenuItem } from '../../shared/guildmenu'
 import { safeInstead } from '../../shared/patch'
 import { read, settingsPage, write } from '../../shared/settings'
 import { GuildStore } from '../../shared/stores'
@@ -16,11 +17,7 @@ interface Settings {
 // Variables
 const defaults: Settings = { pinned: [] }
 const UTILS = 'modules/emoji_picker/EmojiPickerUtils.tsx'
-const GUILD_MENUS = [
-	'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx',
-	'modules/guilds_bar/native/GuildsBarGuildMenu.tsx',
-]
-const MENU_KEY = 'ported-emoji-pin'
+const MENU_KEY = 'emoji-pin'
 
 // Functions
 const isGuild = (category: any) => category?.type === 'GUILD' && category.guild
@@ -46,14 +43,12 @@ export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage }) {
 		const cache = new WeakMap<object, { key: string; result: any[] }>()
-		const patched = new WeakSet<object>()
 		let unpatch: (() => void) | undefined
 
 		const pinItem = (guildId: string) => {
 			const { pinned } = read(jsonStorage, defaults)
 			const on = pinned.includes(guildId)
 			return {
-				key: MENU_KEY,
 				label: on ? 'Unpin from Emoji Picker' : 'Pin in Emoji Picker',
 				IconComponent: lookupGeneratedIconComponent('PinIcon' as never) ?? undefined,
 				action: () => {
@@ -66,21 +61,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			}
 		}
 
-		for (const path of GUILD_MENUS)
-			cleanup(
-				onModule(path, (menu: any) => {
-					if (typeof menu?.default !== 'function' || patched.has(menu)) return
-					patched.add(menu)
-					cleanup(
-						safeInstead(menu, 'default', function (args, original) {
-							const items = Reflect.apply(original, this, args)
-							const guildId = typeof args[0] === 'string' ? args[0] : args[0]?.guild?.id ?? args[0]?.guildId
-							if (!Array.isArray(items) || typeof guildId !== 'string') return items
-							return [...items.filter(item => item?.key !== MENU_KEY), pinItem(guildId)]
-						}),
-					)
-				}),
-			)
+		cleanup(addGuildMenuItem(MENU_KEY, pinItem))
 
 		cleanup(
 			onModule(UTILS, (module: any) => {

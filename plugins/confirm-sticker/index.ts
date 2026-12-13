@@ -19,7 +19,7 @@ export default plugin({
 					safeInstead(module, 'sendStickers', function (args, original) {
 						return new Promise(resolve => {
 							alert(
-								'ported-confirm-sticker',
+								'confirm-sticker',
 								'Send sticker?',
 								`This will send a sticker to ${channelName(args[0])}.`,
 								[

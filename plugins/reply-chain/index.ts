@@ -84,7 +84,7 @@ async function show(message: any, channel: Channel) {
 	const lines = chain.map(entry => line(entry, message.id))
 	if (missing) lines.unshift('(an earlier message was deleted or could not be loaded)')
 
-	alert('ported-reply-chain', 'Reply chain', lines.join('\n\n'), [
+	alert('reply-chain', 'Reply chain', lines.join('\n\n'), [
 		{
 			text: 'Jump to start',
 			variant: 'primary',

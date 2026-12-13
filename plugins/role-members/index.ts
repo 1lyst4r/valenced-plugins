@@ -109,7 +109,7 @@ async function showMembers(guildId: string, role: Role) {
 
 	const count = ids.length > SHOWN ? `first ${SHOWN} of ${ids.length}` : `${ids.length}`
 	choose(
-		'ported-role-members',
+		'role-members',
 		`${role.name} (${partial ? 'loaded only: ' : ''}${count})`,
 		ids.slice(0, SHOWN).map(id => {
 			const user = UserStore().getUser(id)
@@ -149,7 +149,7 @@ export default plugin({
 						icon: 'GroupIcon',
 						onPress: () =>
 							choose(
-								'ported-role-pick',
+								'role-pick',
 								'Whose role?',
 								roles.map(role => ({
 									label: role.name,

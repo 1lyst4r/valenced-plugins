@@ -94,7 +94,7 @@ export function settingsPage<S extends object>(
 					label={field.label}
 					subLabel={String(values[field.key] ?? '')}
 					arrow
-					onPress={() => pickTime(`ported-time-${field.key}`, field.label, time => set(field.key, time))}
+					onPress={() => pickTime(`time-${field.key}`, field.label, time => set(field.key, time))}
 				/>
 			)
 

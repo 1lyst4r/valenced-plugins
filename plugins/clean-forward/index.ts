@@ -81,7 +81,7 @@ export default plugin<{ jsonStorage: Settings }>({
 									.slice(0, 30)
 
 								choose(
-									'ported-clean-forward',
+									'clean-forward',
 									'Clean Forward to',
 									ids.map(id => ({
 										label: labelFor(id),

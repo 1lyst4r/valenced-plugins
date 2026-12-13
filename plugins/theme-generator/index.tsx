@@ -77,12 +77,12 @@ export default plugin({
 	preInit({ themes }) {
 		openStorage()
 
-		themes.registerGroup('ported', {
+		themes.registerGroup('theme-generator', {
 			name: 'Generated',
 			description: 'Built from the color in Theme Generator settings',
 		})
 
-		themes.registerTheme('ported', 'generated', {
+		themes.registerTheme('theme-generator', 'generated', {
 			name: 'Generated Theme',
 			getColors: discord => {
 				const settings = read(openStorage(), defaults)

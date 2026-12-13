@@ -101,7 +101,7 @@ export default plugin<{ jsonStorage: Settings }>({
 							label={quote.author}
 							subLabel={quote.text.slice(0, 120)}
 							onPress={() =>
-								alert('ported-quote', quote.author, quote.text, [
+								alert('quote', quote.author, quote.text, [
 									{
 										text: 'Remove',
 										variant: 'destructive',

@@ -54,8 +54,8 @@ function addItem(result: unknown, quest: VideoQuest) {
 	if (!isValidElement<{ items?: unknown }>(result)) return result
 	const items = result.props.items
 	if (!Array.isArray(items) || !Array.isArray(items[0])) return result
-	if (items[0].some((item: any) => item?.key === 'ported-quest-length')) return result
-	const item = { key: 'ported-quest-length', label: label(quest), action: () => {} }
+	if (items[0].some((item: any) => item?.key === 'quest-length')) return result
+	const item = { key: 'quest-length', label: label(quest), action: () => {} }
 	return cloneElement(result, { items: [[...items[0], item], ...items.slice(1)] } as never)
 }
 
@@ -81,7 +81,7 @@ function addRow(result: unknown, quest: VideoQuest) {
 		{},
 		group.props.children,
 		<ActionSheetRow
-			key="ported-quest-length"
+			key="quest-length"
 			label={label(quest)}
 			onPress={() => ActionSheetActionCreators.hideActionSheet()}
 		/>,

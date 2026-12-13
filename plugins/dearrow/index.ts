@@ -87,7 +87,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			if (changed && !stopped)
 				Dispatcher.dispatch({
 					type: 'MESSAGE_UPDATE',
-					portedDeArrow: true,
+					deArrow: true,
 					message: { id: message.id, channel_id: message.channel_id, embeds },
 				} as never)
 		}
@@ -107,8 +107,8 @@ export default plugin<{ jsonStorage: Settings }>({
 				queue(payload.message)
 				return payload
 			}),
-			onFluxEventDispatched<{ message?: ApiMessage; portedDeArrow?: boolean }>('MESSAGE_UPDATE', payload => {
-				if (!payload.portedDeArrow) queue(payload.message)
+			onFluxEventDispatched<{ message?: ApiMessage; deArrow?: boolean }>('MESSAGE_UPDATE', payload => {
+				if (!payload.deArrow) queue(payload.message)
 				return payload
 			}),
 			onFluxEventDispatched<{ messages?: ApiMessage[] }>('LOAD_MESSAGES_SUCCESS', payload => {

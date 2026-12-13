@@ -73,7 +73,6 @@ function load(name) {
 	const sent = log.sent
 	const paths = {
 		'modules/emoji_picker/EmojiPickerUtils.tsx': { useEmojiCategories: () => [] },
-		'modules/main_tabs_v2/native/you_bar/YouBar.tsx': { default: { type: () => ({ type: 'YouBar', props: {} }) } },
 		'modules/user_profile/native/showUserProfileActionSheet.tsx': { default: args => log.profiles.push(args) },
 		'modules/main_tabs_v2/native/tabs/messages/items/channel/MessagesItemChannelContent.tsx': {
 			default: () =>
@@ -104,7 +103,10 @@ function load(name) {
 	const inner = element => element.type(element.props)
 	const rolePill = { default: props => jsx('Pill', { role: props.role, onPress: () => log.requests.push({ method: 'role-menu' }) }) }
 	const questMenu = { default: () => jsx('Sheet', { children: [jsx('RowGroup', { hasIcons: true, children: 'first' })] }) }
+	const youBar = { type: () => jsx('Bars', { children: jsx('YouBar', {}) }) }
 	const modules = {
+		useYouBarTotalHeight: { useYouBarTotalHeight: () => 80 },
+		transitionToGuild: { transitionToGuild: guildId => log.requests.push({ method: 'guild', guildId }) },
 		canUserUse: { CLIENT_THEMES: 'themes', canUserUse: () => false },
 		updateBackgroundGradientPreset: { updateBackgroundGradientPreset() {}, updateMobilePendingThemeIndex() {} },
 		messageActions: {
@@ -152,6 +154,7 @@ function load(name) {
 		if (filter.name === 'QuestContextMenu') return {}
 		if (filter.name === 'ThemedRolePill') return rolePill
 		if (filter.name === 'RowManager') return rowManager
+		if (filter.name === 'YouBarThemed') return youBar
 		return byProp[filter.props[0]] ?? modules[filter.props[0]]
 	}
 
@@ -176,6 +179,7 @@ function load(name) {
 			React: {
 				useState: initial => [initial, () => {}],
 				useEffect: effect => effect(),
+				useRef: initial => ({ current: initial }),
 				createElement: (type, props) => jsx(type, props),
 				isValidElement: value => !!value && typeof value === 'object' && 'props' in value,
 				Children: { toArray: children => [children].flat().filter(Boolean) },
@@ -230,7 +234,7 @@ function load(name) {
 		},
 		modules: {
 			finders: {
-				filters: { withProps: (...props) => ({ props }), withName: filterName => ({ name: filterName }) },
+				filters: { withProps: (...props) => ({ props }), withName: filterName => ({ name: filterName }), createFilterGenerator: () => filterName => ({ name: filterName }) },
 				getModules: (filter, callback) => {
 					const found = findModule(filter)
 					assert.ok(found, `no fake module for ${JSON.stringify(filter)}`)
@@ -317,6 +321,7 @@ function load(name) {
 		message,
 		stores: Stores,
 		modules,
+		youBar,
 		paths,
 		dmRow,
 		dmHeader,
@@ -483,12 +488,24 @@ const tests = {
 	},
 	async 'chat-shortcuts'(t) {
 		await t.press(t.message(), 'Add Chat Shortcut')
-		assert.deepEqual([...t.jsonStorage.cache.shortcuts], [t.ids.CHANNEL])
-		const tree = t.paths['modules/main_tabs_v2/native/you_bar/YouBar.tsx'].default.type({})
-		assert.equal(tree.props.children[1].type, 'YouBar')
-		render(tree.props.children[0])
+		const menu = () => t.paths['modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx'].default(t.ids.GUILD)
+		assert.equal(menu().at(-1).label, 'Add Server Shortcut')
+		menu().at(-1).action()
+		assert.equal(menu().at(-1).label, 'Remove Server Shortcut')
+		assert.deepEqual([...t.jsonStorage.cache.shortcuts], [t.ids.CHANNEL, `guild:${t.ids.GUILD}`])
+		const overlay = t.youBar.type({}).props.children[1]
+		const column = t.inner(overlay)
+		assert.equal(column.props.style.bottom, 88)
+		const [server, chat] = column.props.children[0].props.children.props.children
+		t.inner(server).props.onPress()
+		assert.equal(t.log.requests.at(-1).guildId, t.ids.GUILD)
+		assert.equal(t.inner(chat).props.accessibilityLabel, '#general')
+		render(overlay)
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		menu().at(-1).action()
 		await t.press(t.message(), 'Remove Chat Shortcut')
 		assert.equal(t.jsonStorage.cache.shortcuts.length, 0)
+		assert.equal(t.inner(overlay), null)
 	},
 	async 'quote-jar'(t) {
 		await t.press(t.message({ content: 'ship it @everyone' }), 'Add to Quote Jar')

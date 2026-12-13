@@ -4,7 +4,7 @@
 	"name": "Kaomoji",
 	"description": "Adds a ツ button next to the emoji button. Tap a face to add it to your message, or hold to send it.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.2.1",
+	"version": "1.2.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

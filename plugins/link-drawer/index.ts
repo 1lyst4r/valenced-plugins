@@ -57,12 +57,12 @@ async function show(channel: Channel) {
 	}
 
 	choose(
-		'ported-link-drawer',
+		'link-drawer',
 		'Recent links',
 		links.map(link => ({
 			label: `${short(link.url)} · ${link.name}`,
 			onPress: () =>
-				alert('ported-link-open', 'Open this link?', link.url, [
+				alert('link-open', 'Open this link?', link.url, [
 					{ text: 'Open', variant: 'primary', onPress: () => Linking.openURL(link.url) },
 					{ text: 'Copy', onPress: () => copy(link.url, 'Copied link') },
 					{ text: 'Close' },

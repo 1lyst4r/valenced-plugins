@@ -10,7 +10,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Attachment Names | Hold a message with files to see and copy the names of its attachments. |
 | Bot GIF Freeze | Stops GIFs sent by bots from playing on their own. Hold one and tap Play GIF to watch it. |
 | Channel Guard | Asks before you send anything in channels or DMs you guard, so nothing goes to the wrong place. |
-| Chat Shortcuts | Pin your favorite channels and DMs as icons above the bottom bar and open them with one tap. |
+| Chat Shortcuts | Pin channels, DMs and servers as floating icons above the bottom bar and open them with one tap. |
 | Chat Stats | Counts the messages you send each day. See today, this week and your best day with /mystats. |
 | Clean Forward | Hold a message and tap Clean Forward to send it elsewhere without the Forwarded label. |
 | Confirm Sticker | Asks before a sticker is sent, so a slip of the finger never sends one by accident. |

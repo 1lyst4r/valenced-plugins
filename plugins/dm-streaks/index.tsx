@@ -61,7 +61,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		}
 		const flame = (size: 'sm' | 'md') => (channelId: string) => {
 			const userId = friendIn(channelId)
-			return userId ? <Flame key="ported-streak" storage={jsonStorage} userId={userId} size={size} /> : null
+			return userId ? <Flame key="streak" storage={jsonStorage} userId={userId} size={size} /> : null
 		}
 
 		cleanup(

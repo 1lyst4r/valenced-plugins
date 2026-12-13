@@ -8,7 +8,7 @@ import { SelectedChannelStore } from '../../shared/stores'
 import { toast } from '../../shared/ui'
 
 // Variables
-const KEY = 'ported-kaomoji'
+const KEY = 'kaomoji'
 
 const faces: Record<string, string> = {
 	dissatisfaction: '＞﹏＜',

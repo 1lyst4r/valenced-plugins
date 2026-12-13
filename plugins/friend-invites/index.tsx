@@ -52,7 +52,7 @@ function details(invite: Invite) {
 }
 
 function open(invite: Invite) {
-	alert('ported-friend-invite', link(invite), 'Anyone with this link can send you a friend request.', [
+	alert('friend-invite', link(invite), 'Anyone with this link can send you a friend request.', [
 		{ text: 'Share', variant: 'primary', onPress: () => Share.share({ message: link(invite) }) },
 		{ text: 'Copy', onPress: () => copy(link(invite), 'Invite link copied') },
 		{ text: 'Close' },
@@ -97,7 +97,7 @@ function FriendInvitesPage() {
 		}, 'Could not create an invite link')
 
 	const revoke = () =>
-		alert('ported-friend-revoke', 'Revoke all links?', 'Nobody can use your current links after this.', [
+		alert('friend-revoke', 'Revoke all links?', 'Nobody can use your current links after this.', [
 			{
 				text: 'Revoke',
 				variant: 'destructive',

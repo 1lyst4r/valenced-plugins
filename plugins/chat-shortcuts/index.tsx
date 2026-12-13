@@ -1,14 +1,18 @@
 // Imports
 import { Design } from '@valenced/discord/design'
-import { safeInstead } from '../../shared/patch'
+import { getModules } from '@valenced/modules/finders'
+import { createFilterGenerator } from '@valenced/modules/finders/filters'
+import { after } from '@valenced/patcher'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { ScrollView } from 'react-native'
-import { onModule } from '../../shared/dmrow'
-import { openChannel } from '../../shared/modules'
+import { cloneElement, isValidElement, useRef } from 'react'
+import { Image, Linking, Pressable, ScrollView, View } from 'react-native'
+import { addGuildMenuItem } from '../../shared/guildmenu'
+import { findByProps, openChannel } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
 import { ChannelStore, channelName, GuildStore, UserStore } from '../../shared/stores'
 import { alert, toast } from '../../shared/ui'
+import type { JsonStorage } from '@valenced/json-storage'
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
 
 // Types
@@ -17,142 +21,191 @@ interface Settings {
 	collapsed: boolean
 }
 
+type Storage = JsonStorage<Settings>
+
+interface BarHeight {
+	useYouBarTotalHeight(extra?: number): number
+}
+
 // Variables
 const defaults: Settings = { shortcuts: [], collapsed: false }
-const YOU_BAR = 'modules/main_tabs_v2/native/you_bar/YouBar.tsx'
+const SERVER = 'guild:'
+const SIZE = 52
+const GAP = 8
+const VISIBLE = 4
+let barHeight: BarHeight | undefined
 
 // Functions
-function iconOf(channelId: string): string | undefined {
-	const channel = ChannelStore().getChannel(channelId)
-	if (!channel) return
-	const guild = channel.guild_id ? (GuildStore().getGuild(channel.guild_id) as any) : undefined
-	if (channel.guild_id) return guild?.getIconURL?.(64) ?? undefined
-	const user = channel.recipients?.[0] ? (UserStore().getUser(channel.recipients[0]) as any) : undefined
-	return user?.getAvatarURL?.(undefined, 64) ?? undefined
+function useBarHeight() {
+	barHeight ??= findByProps<BarHeight>('useYouBarTotalHeight')
+	return barHeight?.useYouBarTotalHeight() ?? 96
 }
 
-const initials = (channelId: string) =>
-	channelName(channelId)
-		.replace(/^#|^DM with /, '')
-		.slice(0, 2)
+const serverOf = (id: string) => (id.startsWith(SERVER) ? id.slice(SERVER.length) : undefined)
 
-function open(channelId: string) {
-	openChannel(channelId, ChannelStore().getChannel(channelId)?.guild_id)
+function describe(id: string) {
+	const channel = serverOf(id) ? undefined : ChannelStore().getChannel(id)
+	const guildId = serverOf(id) ?? channel?.guild_id
+	if (guildId) {
+		const guild = GuildStore().getGuild(guildId) as any
+		const name = channel ? channelName(id) : (guild?.name ?? 'unknown server')
+		return { name, round: false, icon: guild?.getIconURL?.(128) as string | undefined }
+	}
+
+	const userId = channel?.recipients?.length === 1 ? channel.recipients[0] : undefined
+	const user = userId ? (UserStore().getUser(userId) as any) : undefined
+	return { name: channelName(id), round: true, icon: user?.getAvatarURL?.(undefined, 128) as string | undefined }
 }
 
-function Bar({ storage }: { storage: any }) {
-	const { Button, ImageButton, Stack } = Design
+function open(id: string) {
+	const guildId = serverOf(id)
+	if (!guildId) return openChannel(id, ChannelStore().getChannel(id)?.guild_id)
+	const router = findByProps<{ transitionToGuild(guildId: string): void }>('transitionToGuild')
+	if (router) router.transitionToGuild(guildId)
+	else Linking.openURL(`https://discord.com/channels/${guildId}`)
+}
+
+function toggleShortcut(storage: Storage, id: string) {
+	const { shortcuts } = read(storage, defaults)
+	const added = !shortcuts.includes(id)
+	write(storage, defaults, {
+		shortcuts: added ? [...shortcuts, id] : shortcuts.filter(other => other !== id),
+	})
+	toast(added ? 'Shortcut added' : 'Shortcut removed')
+}
+
+function Shortcut({ storage, id }: { storage: Storage; id: string }) {
+	const { name, round, icon } = describe(id)
+	const shape = { width: SIZE, height: SIZE, borderRadius: round ? SIZE / 2 : 16 }
+
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={name}
+			onPress={() => open(id)}
+			onLongPress={() =>
+				alert('shortcut', name, 'Remove this shortcut?', [
+					{ text: 'Remove', variant: 'destructive', onPress: () => toggleShortcut(storage, id) },
+					{ text: 'Keep' },
+				])
+			}
+		>
+			{icon ? (
+				<Image source={{ uri: icon }} style={shape} />
+			) : (
+				<View style={[shape, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#4e5058' }]}>
+					<Design.Text variant="text-md/semibold" style={{ color: '#ffffff' }}>
+						{name.replace(/^#|^DM with /, '').slice(0, 2)}
+					</Design.Text>
+				</View>
+			)}
+		</Pressable>
+	)
+}
+
+function Shortcuts({ storage }: { storage: Storage }) {
+	const { Button } = Design
 	const IconButton = Design.IconButton as ComponentType<
 		Omit<ComponentProps<typeof Design.IconButton>, 'icon'> & { icon: ReactNode }
 	>
 	storage.use()
+	const height = useBarHeight()
+	const list = useRef<ScrollView>(null)
 	const { shortcuts, collapsed } = read(storage, defaults)
 	if (!shortcuts.length) return null
 
 	const Chevron = lookupGeneratedIconComponent(
-		(collapsed ? 'ChevronSmallUpIcon' : 'ChevronSmallDownIcon') as never,
+		(collapsed ? 'ChevronSmallDownIcon' : 'ChevronSmallUpIcon') as never,
 	) as ComponentType<any> | undefined
 	const toggle = () => write(storage, defaults, { collapsed: !collapsed })
-	const toggleLabel = collapsed ? 'Show chat shortcuts' : 'Hide chat shortcuts'
-	const remove = (id: string) =>
-		alert('ported-shortcut', channelName(id), 'Remove this shortcut?', [
-			{
-				text: 'Remove',
-				variant: 'destructive',
-				onPress: () => {
-					write(storage, defaults, { shortcuts: shortcuts.filter(other => other !== id) })
-				},
-			},
-			{ text: 'Keep' },
-		])
+	const label = collapsed ? 'Show chat shortcuts' : 'Hide chat shortcuts'
 
 	return (
-		<Stack direction="horizontal" align="center" spacing={8} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
-			{Chevron ? (
-				<IconButton
-					size="sm"
-					variant="tertiary"
-					icon={<Chevron size="xs" />}
-					accessibilityLabel={toggleLabel}
-					onPress={toggle}
-				/>
-			) : (
-				<Button size="sm" variant="tertiary" text={collapsed ? 'Show' : 'Hide'} accessibilityLabel={toggleLabel} onPress={toggle} />
-			)}
+		<View pointerEvents="box-none" style={{ position: 'absolute', right: 12, bottom: height + GAP, alignItems: 'center' }}>
 			{!collapsed && (
-				<ScrollView horizontal showsHorizontalScrollIndicator={false}>
-					<Stack direction="horizontal" align="center" spacing={8}>
-						{shortcuts.map(id => {
-							const icon = iconOf(id)
-							const props = {
-								size: 'sm' as const,
-								variant: 'tertiary' as const,
-								accessibilityLabel: channelName(id),
-								onPress: () => open(id),
-								onLongPress: () => remove(id),
-							}
-							return icon ? (
-								<ImageButton key={id} {...props} image={{ uri: icon }} />
-							) : (
-								<Button key={id} {...props} variant="secondary" text={initials(id)} />
-							)
-						})}
-					</Stack>
+				<ScrollView
+					ref={list}
+					style={{ flexGrow: 0, maxHeight: VISIBLE * (SIZE + GAP) }}
+					showsVerticalScrollIndicator={false}
+					onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+				>
+					<View style={{ gap: GAP, paddingBottom: GAP }}>
+						{[...shortcuts].reverse().map(id => (
+							<Shortcut key={id} storage={storage} id={id} />
+						))}
+					</View>
 				</ScrollView>
 			)}
-		</Stack>
+			{Chevron ? (
+				<IconButton size="lg" variant="secondary" icon={<Chevron size="md" />} accessibilityLabel={label} onPress={toggle} />
+			) : (
+				<Button size="lg" variant="secondary" text={collapsed ? 'Show' : 'Hide'} accessibilityLabel={label} onPress={toggle} />
+			)}
+		</View>
 	)
+}
+
+function withShortcuts(tree: unknown, storage: Storage) {
+	if (!isValidElement<{ children?: ReactNode }>(tree)) return tree
+	return cloneElement(tree, {}, tree.props.children, <Shortcuts key="shortcuts" storage={storage} />)
 }
 
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage, plugin }) {
-		let unpatch: (() => void) | undefined
+		const memoNamed = createFilterGenerator(
+			([name]: [string], _id: unknown, exports: any) =>
+				typeof exports?.type === 'function' && (exports.type.displayName ?? exports.type.name) === name,
+			([name]: [string]) => `1lyst4r.chatShortcuts.memo:${name}`,
+		)
 
 		cleanup(
-			onModule(YOU_BAR, (module: any) => {
-				if (unpatch) return
-				const memo = typeof module?.default?.type === 'function'
-				if (!memo && typeof module?.default !== 'function') return
-				unpatch = safeInstead(memo ? module.default : module, memo ? 'type' : 'default', function (this: unknown, args: any[], original: any) {
-					const tree: ReactNode = Reflect.apply(original, this, args)
-					if (tree == null) return tree
-					const { Stack } = Design
-					return (
-						<Stack collapsable={false} pointerEvents="box-none" spacing={0}>
-							<Bar storage={jsonStorage} />
-							{tree}
-						</Stack>
-					)
-				})
+			getModules(memoNamed('YouBarThemed'), (bar: any) => {
+				cleanup(after(bar, 'type', (tree: unknown) => withShortcuts(tree, jsonStorage)) as () => void)
 			}),
-			() => unpatch?.(),
+			addGuildMenuItem('server-shortcut', guildId => {
+				const exists = read(jsonStorage, defaults).shortcuts.includes(SERVER + guildId)
+				return {
+					label: exists ? 'Remove Server Shortcut' : 'Add Server Shortcut',
+					IconComponent: lookupGeneratedIconComponent('PinIcon' as never) ?? undefined,
+					action: () => toggleShortcut(jsonStorage, SERVER + guildId),
+				}
+			}),
 			addMessageActions(
-				({ channel }) => {
-					const { shortcuts } = read(jsonStorage, defaults)
-					const exists = shortcuts.includes(channel.id)
-					return [
-						{
-							label: exists ? 'Remove Chat Shortcut' : 'Add Chat Shortcut',
-							icon: 'PinIcon',
-							onPress() {
-								write(jsonStorage, defaults, {
-									shortcuts: exists
-										? shortcuts.filter(id => id !== channel.id)
-										: [...shortcuts, channel.id],
-								})
-								toast(exists ? 'Shortcut removed' : 'Shortcut added')
-							},
-						},
-					]
-				},
+				({ channel }) => [
+					{
+						label: read(jsonStorage, defaults).shortcuts.includes(channel.id)
+							? 'Remove Chat Shortcut'
+							: 'Add Chat Shortcut',
+						icon: 'PinIcon',
+						onPress: () => toggleShortcut(jsonStorage, channel.id),
+					},
+				],
 				error => plugin.reportError(error),
 			),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
-		{ type: 'note', text: 'Hold any message to add a shortcut to its channel or DM. Shortcuts sit above the bar with your name. Hold one to remove it.' },
-		{ type: 'switch', key: 'collapsed', label: 'Collapse the bar' },
-	]),
+	SettingsComponent: settingsPage(
+		defaults,
+		[
+			{ type: 'note', text: 'Hold a message to add its channel or DM, or hold a server in your server list to add the server. Hold a shortcut to remove it.' },
+			{ type: 'switch', key: 'collapsed', label: 'Collapse the shortcuts' },
+		],
+		({ storage, values }) => {
+			const { TableRowGroup, TableSwitchRow } = Design
+			return (
+				<TableRowGroup title="Server shortcuts">
+					{Object.values(GuildStore().getGuilds()).map(guild => (
+						<TableSwitchRow
+							key={guild.id}
+							label={guild.name}
+							value={values.shortcuts.includes(SERVER + guild.id)}
+							onValueChange={() => toggleShortcut(storage, SERVER + guild.id)}
+						/>
+					))}
+				</TableRowGroup>
+			)
+		},
+	),
 })

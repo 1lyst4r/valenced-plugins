@@ -84,7 +84,7 @@ export function choose(
 }
 
 export function toast(text: string, icon?: string) {
-	ToastActionCreators.open(`ported-toast-${toastId++}`, {
+	ToastActionCreators.open(`toast-${toastId++}`, {
 		text,
 		icon: icon ? lookupGeneratedIconComponent(icon as never) : undefined,
 	})

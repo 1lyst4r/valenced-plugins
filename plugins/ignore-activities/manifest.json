@@ -4,7 +4,7 @@
 	"name": "Ignore Activities",
 	"description": "Hide chosen games or music from the activity shown on your profile, or hide all games or all listening.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

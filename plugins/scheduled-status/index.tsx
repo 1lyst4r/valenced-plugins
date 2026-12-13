@@ -98,8 +98,8 @@ export default plugin<{ jsonStorage: Settings }>({
 			const save = (next: typeof entries) => write(storage, defaults, { schedule: serialize(next) })
 
 			const add = () =>
-				pickTime('ported-status-time', 'Change at', time =>
-					prompt('ported-status-text', `Status at ${time}`, '', text => {
+				pickTime('status-time', 'Change at', time =>
+					prompt('status-text', `Status at ${time}`, '', text => {
 						const [hours, minutes] = time.split(':').map(Number)
 						const at = hours! * 60 + minutes!
 						save([...entries.filter(entry => entry.at !== at), { at, text: text.trim().slice(0, 128) }])
@@ -107,7 +107,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				)
 
 			const remove = (at: number) =>
-				alert('ported-status-remove', `Remove ${clock(at)}?`, 'This change will no longer happen.', [
+				alert('status-remove', `Remove ${clock(at)}?`, 'This change will no longer happen.', [
 					{ text: 'Remove', variant: 'destructive', onPress: () => save(entries.filter(entry => entry.at !== at)) },
 					{ text: 'Cancel' },
 				])

@@ -4,7 +4,7 @@
 	"name": "Link Drawer",
 	"description": "Type /links to see every link posted in the last 100 messages of a channel.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.5",
+	"version": "1.0.6",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

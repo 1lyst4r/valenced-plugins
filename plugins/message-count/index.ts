@@ -41,7 +41,7 @@ async function count(userId: string, channel: Channel) {
 		: channelName(channel.id)
 
 	alert(
-		'ported-message-count',
+		'message-count',
 		displayName(UserStore().getUser(userId)),
 		`${total.toLocaleString()} message${total === 1 ? '' : 's'} in ${where}.\n\nOnly channels you can see are counted.`,
 	)
@@ -51,7 +51,7 @@ async function count(userId: string, channel: Channel) {
 export default plugin({
 	start({ cleanup, plugin }) {
 		cleanup(
-			addProfileMenuItem('ported-message-count', userId => {
+			addProfileMenuItem('message-count', userId => {
 				const channel = openChannelWith(userId)
 				if (!channel) return null
 

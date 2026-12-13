@@ -38,7 +38,7 @@ function confirm(channelId: string, preview: string, send: () => unknown, cancel
 		}
 
 		alert(
-			`ported-channel-guard-${asked++}`,
+			`channel-guard-${asked++}`,
 			`Send to ${channelName(channelId)}?`,
 			preview,
 			[

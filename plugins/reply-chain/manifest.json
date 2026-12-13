@@ -4,7 +4,7 @@
 	"name": "Reply Chain",
 	"description": "Hold a reply to see the whole conversation it belongs to and jump to where it started.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.3",
+	"version": "1.0.4",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

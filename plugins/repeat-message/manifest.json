@@ -4,7 +4,7 @@
 	"name": "Repeat Message",
 	"description": "Hold any message and tap Send Again to send the same text yourself.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.5",
+	"version": "1.0.6",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

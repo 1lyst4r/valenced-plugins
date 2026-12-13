@@ -103,7 +103,7 @@ export default plugin<{ jsonStorage: Settings }>({
 
 		cleanup(
 			() => clearTimeout(timer),
-			addToDmRow(channelId => <Mark key="ported-unanswered" storage={jsonStorage} channelId={channelId} />),
+			addToDmRow(channelId => <Mark key="unanswered" storage={jsonStorage} channelId={channelId} />),
 			onFluxEventDispatched<{ message?: Message; optimistic?: boolean }>('MESSAGE_CREATE', payload => {
 				const { message } = payload
 				const me = UserStore().getCurrentUser()?.id
