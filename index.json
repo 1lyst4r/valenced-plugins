@@ -145,7 +145,7 @@
       "description": "Tap the floating button to swipe through unread DMs and pings and reply without opening them.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -165,6 +165,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.catch-up@1.0.1.zip",
           "sha256": "441aa76cba6285c70d94129232dac85374662f1359e083e5dbdfabebddb81da7",
           "size": 8272,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.catch-up@1.0.2.zip",
+          "sha256": "ea424e6452c88d0c18cb067b5805e955d186999b97103a4663d422e5c4b9c389",
+          "size": 9326,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -1753,7 +1766,7 @@
       "description": "Opens emojis, GIFs and stickers in a floating pop-up like on PC instead of a full keyboard.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.5"
+        "latest": "1.0.6"
       },
       "versions": {
         "1.0.0": {
@@ -1825,6 +1838,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.popup-picker@1.0.5.zip",
           "sha256": "78b66d0cfba82c1db4c06270d54448c6fadfd66cf3722b7511b71db84bda010f",
           "size": 9887,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.6": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.popup-picker@1.0.6.zip",
+          "sha256": "4ff32a5229e2b15c2853a04f3ae330e11af932a5532957f020d7e8420898859f",
+          "size": 10063,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
