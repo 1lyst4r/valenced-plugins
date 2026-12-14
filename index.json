@@ -1740,7 +1740,7 @@
       "description": "Opens emojis, GIFs and stickers in a floating pop-up like on PC instead of a full keyboard.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
         "1.0.0": {
@@ -1786,6 +1786,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.popup-picker@1.0.3.zip",
           "sha256": "92f6e06674d7d594e55e40188f3c1d97f2bb612f0e2752509d4c4b5d4888832b",
           "size": 9278,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.4": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.popup-picker@1.0.4.zip",
+          "sha256": "4a47539dc7ff452f43c4b63485328aade9dfbc084a1549a33385739ab63c7e51",
+          "size": 9796,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
