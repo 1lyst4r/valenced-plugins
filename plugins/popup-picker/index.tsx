@@ -833,7 +833,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
 	}
 
 	componentDidCatch(error: unknown) {
-		report?.(`Pop Off! closed after an error: ${getErrorStack(error)}`)
+		report?.(`PC Picker closed after an error: ${getErrorStack(error)}`)
 		close()
 	}
 
