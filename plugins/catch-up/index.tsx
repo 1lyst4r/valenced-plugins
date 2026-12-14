@@ -5,8 +5,8 @@ import { Design } from '@valenced/discord/design'
 import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Animated, Image, PanResponder, ScrollView, View } from 'react-native'
-import { messageActions, openChannel, rest } from '../../shared/modules'
+import { ActivityIndicator, Animated, Image, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { findByProps, messageActions, openChannel, rest } from '../../shared/modules'
 import { read, settingsPage } from '../../shared/settings'
 import {
 	byId,
@@ -44,6 +44,16 @@ interface Loaded {
 	ping?: string
 }
 
+interface Markup {
+	parse(content: string, inline: boolean, state: { channelId: string; allowLinks: boolean }): ReactNode
+}
+
+interface Media {
+	uri: string
+	ratio: number
+	video?: boolean
+}
+
 interface Session {
 	chats: Chat[]
 	at: number
@@ -76,6 +86,12 @@ const GAP = 8
 const SEND = 2048
 const SEND_IN_THREAD = 274877906944
 const CALL = 3
+const SECTION = 9
+const TEXT_DISPLAY = 10
+const THUMBNAIL = 11
+const GALLERY = 12
+const MEDIA_HEIGHT = 200
+const MEDIA_SHOWN = 4
 const DISCORD_EPOCH = 1420070400000
 const MAX_AGE = 14 * 24 * 60 * 60 * 1000
 const AnimatedView = Animated.View
@@ -294,7 +310,9 @@ function describe(chat: Chat) {
 		return {
 			title: `#${channel?.name ?? 'unknown'}`,
 			subtitle: name,
-			icon: guild?.getIconURL?.(96) as string | undefined,
+			icon: guild?.icon
+				? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=96`
+				: (guild?.getIconURL?.(96) as string | undefined),
 			letters: name.split(/\s+/).map(word => word[0]).join('').slice(0, 3),
 		}
 	}
@@ -321,18 +339,167 @@ function canReply(chat: Chat) {
 	return storeNamed('PermissionStore')?.can?.(permission, channel) !== false
 }
 
-const isImage = (file: { filename: string; content_type?: string }) =>
-	!!file.content_type?.startsWith('image/') && !file.filename.startsWith('SPOILER_')
+function Message({
+	message,
+	chat,
+	width,
+	named,
+	ping,
+	open,
+}: {
+	message: any
+	chat: Chat
+	width: number
+	named: boolean
+	ping: boolean
+	open(): void
+}) {
+	const { Text } = Design
+	const forwarded = (message.message_snapshots ?? message.messageSnapshots)?.[0]?.message
+	const source = forwarded ?? message
+	const markup = findByProps<Markup>('parse', 'parseTopic', 'parseInlineReply')
+	const format = (content: string) => {
+		const known = content.replace(/<@!?(\d+)>/g, (tag, id: string) =>
+			UserStore().getUser(id) ? tag : `@${nameOf(id, chat.guildId, source.mentions?.find((user: any) => user.id === id))}`,
+		)
+		return markup
+			? markup.parse(known, false, { channelId: chat.channelId, allowLinks: true })
+			: textOf({ content: known }, chat.guildId).replace(/\|\|[\s\S]+?\|\|/g, '(spoiler)')
+	}
 
-function Messages({ loaded, chat }: { loaded: Loaded; chat: Chat }) {
+	const texts: string[] = source.content ? [source.content] : []
+	const notes: string[] = []
+	const media: Media[] = []
+	const add = (picture: any, video?: boolean, uri?: string) => {
+		const found = uri ?? picture?.proxy_url ?? picture?.url
+		if (found) media.push({ uri: found, ratio: picture.width && picture.height ? picture.width / picture.height : 16 / 9, video })
+	}
+	const walk = (parts: any[] = []): void =>
+		parts.forEach(part => {
+			if (part.type === TEXT_DISPLAY) texts.push(part.content)
+			if (part.type === THUMBNAIL) add(part.media)
+			if (part.type === GALLERY) part.items?.forEach((item: any) => add(item.media))
+			if (part.type === SECTION && part.accessory?.type === THUMBNAIL) add(part.accessory.media)
+			walk(part.components)
+		})
+	walk(source.components)
+
+	for (const file of source.attachments ?? []) {
+		const type: string = file.content_type ?? ''
+		if (file.filename.startsWith('SPOILER_')) notes.push('[spoiler]')
+		else if (type.startsWith('image/')) add(file)
+		else if (type.startsWith('video/'))
+			add(file, true, `${file.proxy_url}${file.proxy_url.includes('?') ? '&' : '?'}format=jpeg`)
+		else notes.push(`[${file.filename}]`)
+	}
+
+	const rich: any[] = []
+	for (const embed of source.embeds ?? []) {
+		const video: string = embed.video?.url ?? ''
+		if (embed.type === 'rich') {
+			rich.push(embed)
+			add(embed.image)
+		} else if (embed.type === 'gifv' && /media\.tenor\.com\/.+AAAPo\//.test(video))
+			add(embed.video, false, video.replace('AAAPo/', 'AAAAM/').replace(/\.mp4(\?|$)/, '.gif$1'))
+		else if (embed.type === 'image' || embed.type === 'gifv') add(embed.image ?? embed.thumbnail)
+		else if (embed.type === 'video') add(embed.thumbnail, true)
+	}
+
+	for (const sticker of source.sticker_items ?? source.stickerItems ?? []) notes.push(`[sticker: ${sticker.name}]`)
+	if (source.poll?.question?.text) notes.push(`[poll: ${source.poll.question.text}]`)
+	if (!texts.length && !notes.length && !media.length && !rich.length)
+		notes.push(message.type === CALL ? 'Started a call' : '(no text)')
+
+	const author = message.author
+	const Play = lookupGeneratedIconComponent('PlayIcon' as never) as ComponentType<any> | undefined
+
+	return (
+		<View style={[{ marginTop: 6, gap: 4 }, ping && { borderLeftWidth: 3, borderLeftColor: '#5865f2', paddingLeft: 8 }]}>
+			{named && (
+				<Text variant="text-xs/semibold" color="text-muted">
+					{nameOf(author?.id, chat.guildId, author)}
+				</Text>
+			)}
+			{forwarded && (
+				<Text variant="text-xs/medium" color="text-muted">
+					Forwarded
+				</Text>
+			)}
+			{texts.map((text, index) => (
+				<Text key={`text${index}`} variant="text-md/normal" numberOfLines={8}>
+					{format(text)}
+				</Text>
+			))}
+			{rich.map((embed, index) => (
+				<View
+					key={`embed${index}`}
+					style={{
+						gap: 2,
+						paddingLeft: 8,
+						borderLeftWidth: 3,
+						borderLeftColor: embed.color != null ? `#${embed.color.toString(16).padStart(6, '0')}` : '#4e5058',
+					}}
+				>
+					{!!embed.title && <Text variant="text-sm/semibold">{format(embed.title)}</Text>}
+					{!!embed.description && (
+						<Text variant="text-sm/normal" numberOfLines={8}>
+							{format(embed.description)}
+						</Text>
+					)}
+					{(embed.fields ?? []).map((field: { name: string; value: string }, at: number) => (
+						<View key={`field${at}`}>
+							<Text variant="text-xs/semibold">{format(field.name)}</Text>
+							<Text variant="text-sm/normal">{format(field.value)}</Text>
+						</View>
+					))}
+				</View>
+			))}
+			{width > 0 &&
+				media.slice(0, MEDIA_SHOWN).map((item, index) => {
+					const shown = Math.min(width, MEDIA_HEIGHT * item.ratio)
+					return (
+						<Pressable
+							key={`media${index}`}
+							accessibilityRole="imagebutton"
+							accessibilityLabel={item.video ? 'Open video' : 'Open image'}
+							onPress={open}
+							style={({ pressed }) => [{ alignSelf: 'flex-start' }, pressed && { opacity: 0.8 }]}
+						>
+							<Image
+								source={{ uri: item.uri }}
+								resizeMode="cover"
+								style={{ width: shown, height: shown / item.ratio, borderRadius: 8 }}
+							/>
+							{item.video && Play && (
+								<View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+									<View style={{ padding: 10, borderRadius: 24, backgroundColor: 'rgba(0, 0, 0, 0.6)' }}>
+										<Play size="md" color="#ffffff" />
+									</View>
+								</View>
+							)}
+						</Pressable>
+					)
+				})}
+			{!!notes.length && (
+				<Text variant="text-sm/normal" color="text-muted">
+					{notes.join('\n')}
+				</Text>
+			)}
+		</View>
+	)
+}
+
+function Messages({ loaded, chat, open }: { loaded: Loaded; chat: Chat; open(): void }) {
 	const { Text } = Design
 	const scroll = useRef<ScrollView>(null)
+	const [width, setWidth] = useState(0)
 
 	return (
 		<ScrollView
 			ref={scroll}
 			nestedScrollEnabled
-			style={{ maxHeight: 260, marginTop: 4 }}
+			style={{ maxHeight: 320, marginTop: 4 }}
+			onLayout={event => setWidth(event.nativeEvent.layout.width)}
 			onContentSizeChange={() => !loaded.ping && scroll.current?.scrollToEnd({ animated: false })}
 		>
 			{loaded.earlier > 0 && (
@@ -340,43 +507,17 @@ function Messages({ loaded, chat }: { loaded: Loaded; chat: Chat }) {
 					{`${loaded.earlier}${loaded.more ? '+' : ''} earlier unread`}
 				</Text>
 			)}
-			{loaded.messages.map((message, index) => {
-				const files: any[] = message.attachments ?? []
-				const author = message.author
-				const images = RelationshipStore().isFriend(author?.id) ? files.filter(isImage) : []
-				const written = textOf({ ...message, attachments: files.filter(file => !images.includes(file)) }, chat.guildId)
-					.replace(/\|\|[\s\S]+?\|\|/g, '(spoiler)')
-				const text = written || (message.type === CALL ? 'Started a call' : images.length ? '' : '(no text)')
-
-				return (
-					<View
-						key={message.id}
-						style={[
-							{ marginTop: 6 },
-							message.id === loaded.ping && { borderLeftWidth: 3, borderLeftColor: '#5865f2', paddingLeft: 8 },
-						]}
-					>
-						{loaded.messages[index - 1]?.author?.id !== author?.id && (
-							<Text variant="text-xs/semibold" color="text-muted">
-								{nameOf(author?.id, chat.guildId, author)}
-							</Text>
-						)}
-						{!!text && (
-							<Text variant="text-md/normal" numberOfLines={6}>
-								{text}
-							</Text>
-						)}
-						{images.slice(0, 2).map(image => (
-							<Image
-								key={image.id}
-								source={{ uri: image.proxy_url ?? image.url }}
-								resizeMode="contain"
-								style={{ height: 140, borderRadius: 8, marginTop: 4 }}
-							/>
-						))}
-					</View>
-				)
-			})}
+			{loaded.messages.map((message, index) => (
+				<Message
+					key={message.id}
+					message={message}
+					chat={chat}
+					width={width}
+					named={loaded.messages[index - 1]?.author?.id !== message.author?.id}
+					ping={message.id === loaded.ping}
+					open={open}
+				/>
+			))}
 		</ScrollView>
 	)
 }
@@ -445,7 +586,7 @@ function Card({ session, chat }: { session: Session; chat: Chat }) {
 					</View>
 				</View>
 				{typeof loaded === 'object' ? (
-					<Messages loaded={loaded} chat={chat} />
+					<Messages loaded={loaded} chat={chat} open={() => jump(session, chat)} />
 				) : loaded === 'failed' ? (
 					<View style={{ gap: 8, marginTop: 8 }}>
 						<Text variant="text-sm/normal">Could not load these messages.</Text>

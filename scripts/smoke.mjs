@@ -594,6 +594,8 @@ const tests = {
 		}
 		t.stores.SortedGuildStore = { getFlattenedGuildIds: () => [t.ids.GUILD] }
 		t.stores.StickersStore = {
+			addChangeListener() {},
+			removeChangeListener() {},
 			getAllGuildStickers: () => new Map([[t.ids.GUILD, [{ id: '1', name: 'wave', format_type: 1, guild_id: t.ids.GUILD }]]]),
 			getStickerById: () => undefined,
 		}
@@ -658,7 +660,7 @@ const tests = {
 		const gifTab = () => mount(find(popup(), node => node.props.setQuery))
 		const cards = view => {
 			const list = find(view, node => node.type === 'FlatList')
-			return list.props.data.map(card => t.inner(list.props.renderItem({ item: card })))
+			return list.props.data.flatMap(row => list.props.renderItem({ item: row }).props.children.map(node => t.inner(node)))
 		}
 		const card = (view, name) => cards(view).find(node => node.props.accessibilityLabel === name)
 		let gifView = gifTab()

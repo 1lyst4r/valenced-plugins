@@ -84,6 +84,7 @@ interface Card {
 	key: string
 	label: string
 	src?: string
+	ratio?: number
 	tile?: boolean
 	star?: boolean
 	press(): void
@@ -138,6 +139,8 @@ const RAIL = 48
 const HEAD = 32
 const PADDING = 20
 const GIF_HEIGHT = 110
+const GIF_MAX_HEIGHT = 240
+const GIF_GAP = 8
 const GIF_FORMAT = 'tinywebp'
 const GIF_IMAGE = 1
 const RECENT_STICKERS = 16
@@ -246,6 +249,7 @@ function open(anchor: Anchor | null) {
 		shown = { key: Date.now(), channelId, anchor }
 		refresh()
 		loadTiles()
+		storeNamed('StickersStore')?.getAllGuildStickers()
 	}
 	return true
 }
@@ -499,10 +503,9 @@ function styles() {
 		names: { flex: 1 },
 		popular: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: POPULAR },
 		gifs: { padding: 12, gap: 8 },
-		gifRow: { gap: 8 },
+		gifRow: { flexDirection: 'row', gap: GIF_GAP },
 		tileName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 		gif: {
-			height: GIF_HEIGHT,
 			borderRadius: 8,
 			overflow: 'hidden',
 			alignItems: 'center',
@@ -711,7 +714,15 @@ const Emojis = memo(function Emojis({ channel, query, size }: { channel: Channel
 
 const Stickers = memo(function Stickers({ channel, query, size }: { channel: Channel; query: string; size: number }) {
 	const style = styles()
-	const all = useMemo(() => stickerSections(channel, style), [channel.id])
+	const [loads, update] = useReducer((count: number) => count + 1, 0)
+
+	useEffect(() => {
+		const store = storeNamed('StickersStore')
+		store?.addChangeListener(update)
+		return () => store?.removeChangeListener(update)
+	}, [])
+
+	const all = useMemo(() => stickerSections(channel, style), [channel.id, loads])
 	const sections = useMemo((): Section[] => {
 		if (!query) return all
 		const needle = query.toLowerCase()
@@ -728,14 +739,14 @@ const Stickers = memo(function Stickers({ channel, query, size }: { channel: Cha
 	return <Grid key={query ? 'search' : 'all'} sections={sections} columns={4} size={size} rail={!query} />
 })
 
-const GifCard = memo(function GifCard({ card, width }: { card: Card; width: number }) {
+const GifCard = memo(function GifCard({ card, width, height }: { card: Card; width: number; height: number }) {
 	const style = styles()
 	return (
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={card.label}
 			onPress={card.press}
-			style={({ pressed }) => [style.gif, { width }, pressed && { opacity: 0.8 }]}
+			style={({ pressed }) => [style.gif, { width, height }, pressed && { opacity: 0.8 }]}
 		>
 			{card.src && <Image source={{ uri: card.src }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
 			{card.tile && <View style={[StyleSheet.absoluteFill, style.shade]} />}
@@ -777,6 +788,7 @@ const Gifs = memo(function Gifs({ query, setQuery, width }: { query: string; set
 				key: `${gif.url}:${index}`,
 				label: 'GIF',
 				src: preview(gif.src),
+				ratio: gif.width && gif.height ? gif.width / gif.height : 1,
 				press: () => send(input => input.handleSelectGIF(gif)),
 			}))
 		return [
@@ -802,13 +814,29 @@ const Gifs = memo(function Gifs({ query, setQuery, width }: { query: string; set
 		]
 	}, [view, saved, results, tiles])
 
+	const rows = useMemo(() => {
+		const list: Card[][] = []
+		for (let index = 0; index < cards.length; index += 2) list.push(cards.slice(index, index + 2))
+		return list
+	}, [cards])
+
 	return (
 		<FlatList
-			data={cards}
-			numColumns={2}
-			keyExtractor={card => card.key}
-			renderItem={({ item }) => <GifCard card={item} width={width} />}
-			columnWrapperStyle={style.gifRow}
+			data={rows}
+			keyExtractor={row => row[0]!.key}
+			renderItem={({ item }) => {
+				const sum = item.reduce((total, card) => total + (card.ratio ?? 0), 0)
+				const height = item.every(card => card.ratio)
+					? Math.min((width * 2 + GIF_GAP - GIF_GAP * (item.length - 1)) / sum, GIF_MAX_HEIGHT)
+					: GIF_HEIGHT
+				return (
+					<View style={style.gifRow}>
+						{item.map(card => (
+							<GifCard key={card.key} card={card} width={card.ratio ? card.ratio * height : width} height={height} />
+						))}
+					</View>
+				)
+			}}
 			contentContainerStyle={style.gifs}
 			ListHeaderComponent={
 				view && (
