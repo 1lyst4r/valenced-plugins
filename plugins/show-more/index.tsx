@@ -42,7 +42,7 @@ function take(text: string, room: Room) {
 		if (room.line >= room.limit) break
 		if (!breaks) room.column++
 	}
-	return text.slice(0, end)
+	return text.slice(0, end).replace(/[\uD800-\uDBFF]$/, '')
 }
 
 function cut(nodes: ContentNode[], room: Room): ContentNode[] {

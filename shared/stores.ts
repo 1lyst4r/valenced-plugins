@@ -96,6 +96,11 @@ export const displayName = (user?: User) =>
 export function channelName(channelId: string) {
 	const channel = ChannelStore().getChannel(channelId)
 	if (!channel) return 'unknown channel'
+	if (channel.type === GROUP_DM)
+		return (
+			channel.name ||
+			`group with ${(channel.recipients ?? []).map(id => displayName(UserStore().getUser(id))).join(', ')}`
+		)
 	if (channel.name) return `#${channel.name}`
 	const recipient = channel.recipients?.[0]
 	return recipient

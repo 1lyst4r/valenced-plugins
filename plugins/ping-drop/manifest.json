@@ -4,7 +4,7 @@
 	"name": "Ping Drop",
 	"description": "Shows a floating bubble with the avatar of whoever pings you, tap it to open the message.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

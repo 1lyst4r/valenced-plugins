@@ -1,6 +1,6 @@
 // Imports
 import { Design } from '@valenced/discord/design'
-import { onAnyFluxEventDispatched } from '@valenced/discord/flux'
+import { onAnyFluxEventDispatched, onFluxEventDispatched } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
@@ -86,7 +86,7 @@ function patchAvatars(target: any, cleanup: (...stops: Cleanup[]) => void) {
 
 function patchUserClass(cleanup: (...stops: Cleanup[]) => void) {
 	const prototype = Object.getPrototypeOf(UserStore().getCurrentUser() ?? {})
-	if (!prototype || prototype === Object.prototype) return
+	if (!prototype || prototype === Object.prototype) return false
 
 	if (typeof prototype.getAvatarURL === 'function')
 		cleanup(
@@ -100,6 +100,7 @@ function patchUserClass(cleanup: (...stops: Cleanup[]) => void) {
 				return isHidden(this.id) ? { uri: defaultAvatar(this.id) } : Reflect.apply(original, this, args)
 			}),
 		)
+	return true
 }
 
 function setHidden(target: Storage, userId: string, hide: boolean) {
@@ -118,9 +119,15 @@ export default plugin<{ jsonStorage: Settings }>({
 		for (const name of ['getUserAvatarURL', 'getUserAvatarSource'])
 			cleanup(getModules(withProps<Record<string, unknown>>(name), module => patchAvatars(module, cleanup)))
 
-		try {
-			patchUserClass(cleanup)
-		} catch {}
+		let userPatched = patchUserClass(cleanup)
+		cleanup(
+			onFluxEventDispatched('CONNECTION_OPEN' as never, payload => {
+				setTimeout(() => {
+					if (storage && !userPatched) userPatched = patchUserClass(cleanup)
+				})
+				return payload
+			}),
+		)
 
 		cleanup(
 			() => {

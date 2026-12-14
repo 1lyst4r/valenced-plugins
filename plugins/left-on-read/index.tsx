@@ -5,6 +5,7 @@ import { addToDmRow } from '../../shared/dmrow'
 import { openChannel, rest } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 import { ChannelStore, displayName, DM, RelationshipStore, UserStore } from '../../shared/stores'
+import { textOf } from '../../shared/text'
 import type { Message } from '../../shared/stores'
 
 // Types
@@ -42,7 +43,7 @@ const fromOther = (message: Message, me: string) =>
 	message.type !== CALL && message.author.id !== me && !message.author.bot && !RelationshipStore().isBlocked(message.author.id)
 
 function describe(message: Message) {
-	const text = (message.content || 'Attachment').replace(/\s+/g, ' ').slice(0, 40)
+	const text = textOf(message).replace(/\s+/g, ' ').slice(0, 40) || 'Attachment'
 	const user = UserStore().getUser(message.author.id) ?? message.author
 	return { name: displayName(user), text, at: Date.parse(String(message.timestamp)) || Date.now() }
 }

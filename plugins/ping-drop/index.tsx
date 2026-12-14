@@ -393,6 +393,7 @@ function Bubbles({ storage }: { storage: Storage }) {
 				left: 0,
 				right: 0,
 				flexDirection: 'row',
+				flexWrap: 'wrap',
 				justifyContent: position === 'right' ? 'flex-end' : 'center',
 				paddingHorizontal: 16,
 				alignItems: 'flex-start',

@@ -164,10 +164,10 @@ export default plugin<{ jsonStorage: Settings }>({
 			addToDmHeader(flame('md')),
 			onFluxEventDispatched<{ message?: any; optimistic?: boolean }>('MESSAGE_CREATE', payload => {
 				const { message, optimistic } = payload
-				if (!jsonStorage.loaded || optimistic || !message?.author) return payload
+				if (!jsonStorage.loaded || optimistic || !message?.author || message.type === CALL) return payload
 				const channel = ChannelStore().getChannel(message.channel_id)
 				const other = channel?.type === DM ? channel.recipients?.[0] : undefined
-				if (!other) return payload
+				if (!other || UserStore().getUser(other)?.bot) return payload
 
 				const { streaks } = read(jsonStorage, defaults)
 				const streak: Streak = { ...(streaks[other] ?? blank), name: displayName(UserStore().getUser(other)) }

@@ -4,7 +4,7 @@
 	"name": "Confirm Sticker",
 	"description": "Asks before a sticker is sent, so a slip of the finger never sends one by accident.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.4",
+	"version": "1.0.5",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

@@ -53,9 +53,9 @@ export default plugin<{ jsonStorage: Settings }>({
 									'Clean Forward to',
 									ids.map(id => ({
 										label: labelFor(id),
-										onPress() {
+										async onPress() {
 											try {
-												sendText(id, body, false)
+												await sendText(id, body, false)
 												toast(`Sent to ${channelName(id)}`)
 											} catch (e) {
 												toast('Could not forward the message')
