@@ -1434,10 +1434,10 @@
     },
     "1lyst4r.multi-copy": {
       "name": "Multi Copy",
-      "description": "Hold a message and tap Multi Copy to tick several messages, then copy or forward them.",
+      "description": "Hold a message and tap Multi Copy, then tap others in the chat to copy or forward them.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.2.0"
       },
       "versions": {
         "1.0.0": {
@@ -1457,6 +1457,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.multi-copy@1.1.0.zip",
           "sha256": "e6fc5fa3d83507844fefe95412418d7164801a2eb9432e9ed6a9d08a71cc73e1",
           "size": 5433,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.2.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.multi-copy@1.2.0.zip",
+          "sha256": "a4f891c3bbde16dd5f4eea5f0a6895c980f2d5342533c712cbbc05a768ae38c7",
+          "size": 6465,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
