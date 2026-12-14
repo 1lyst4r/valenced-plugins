@@ -1,16 +1,21 @@
 // Imports
-import { AlertActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { useState } from 'react'
-import { ScrollView } from 'react-native'
+import { onFluxEventDispatched } from '@valenced/discord/flux'
+import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-safe-area-context'
+import { after } from '@valenced/patcher'
+import { useEffect, useReducer } from 'react'
+import { BackHandler, Keyboard, processColor, View } from 'react-native'
 import { destinations, labelFor, trackRecent } from '../../shared/destinations'
+import { onModule } from '../../shared/dmrow'
 import { findByProps } from '../../shared/modules'
+import { onMessageRow, rerender } from '../../shared/rows'
 import { read, settingsPage } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
-import { byId, channelName, MessageStore } from '../../shared/stores'
+import { byId, channelName, ChannelStore, MessageStore } from '../../shared/stores'
+import { onMessageTap } from '../../shared/taps'
 import { nameOf, textOf } from '../../shared/text'
 import { choose, copy, toast } from '../../shared/ui'
-import type { Channel, Message } from '../../shared/stores'
+import type { Message } from '../../shared/stores'
 
 // Types
 interface Settings {
@@ -23,10 +28,20 @@ interface ForwardActions {
 	sendForward(message: Message, channelId: string): Promise<unknown>
 }
 
+interface Selection {
+	channelId: string
+	picked: Map<string, Message>
+}
+
 // Variables
 const defaults: Settings = { names: true, times: false, recent: [] }
-const STEP = 25
-const PREVIEW = 80
+const TOASTS = 'modules/toast/native/AppToastContainer.tsx'
+const COLOR = '#5865f2'
+const ABOVE = 72
+const listeners = new Set<() => void>()
+let selection: Selection | undefined
+let back: { remove(): void } | undefined
+let keyboard = 0
 
 // Functions
 const order = (a: Message, b: Message) => byId(a.id, b.id)
@@ -47,42 +62,42 @@ function format(messages: Message[], settings: Settings, guildId?: string | null
 		.join('\n')
 }
 
-function Picker({ start, channel, picked }: { start: Message; channel: Channel; picked: Map<string, Message> }) {
-	const { TableCheckboxRow, TableRow, TableRowGroup } = Design
-	const [earlier, setEarlier] = useState(0)
-	const [later, setLater] = useState(STEP)
-	const [, setTick] = useState(0)
+function refresh() {
+	for (const listener of listeners) listener()
+}
 
-	const loaded = [...(MessageStore().getMessages(channel.id)?.toArray() ?? [])].sort(order)
-	const found = loaded.findIndex(message => message.id === start.id)
-	const all = found < 0 ? [start] : loaded
-	const at = Math.max(0, found)
-	const from = Math.max(0, at - earlier)
-	const shown = all.slice(from, at + later)
+function exit() {
+	if (!selection) return
+	const { channelId, picked } = selection
+	selection = undefined
+	back?.remove()
+	back = undefined
+	for (const id of picked.keys()) rerender(channelId, id)
+	refresh()
+}
 
-	const toggle = (message: Message) => {
-		if (!picked.delete(message.id)) picked.set(message.id, message)
-		setTick(tick => tick + 1)
+function enter(message: Message, channelId: string) {
+	exit()
+	selection = { channelId, picked: new Map([[message.id, message]]) }
+	back = BackHandler.addEventListener('hardwareBackPress', () => {
+		exit()
+		return true
+	})
+	rerender(channelId, message.id)
+	refresh()
+	toast('Tap more messages to add them', 'CopyIcon')
+}
+
+function toggle(messageId: string) {
+	if (!selection) return
+	const { channelId, picked } = selection
+	if (!picked.delete(messageId)) {
+		const message: Message | undefined = MessageStore().getMessage(channelId, messageId)
+		if (!message) return
+		picked.set(messageId, message)
 	}
-
-	return (
-		<ScrollView style={{ maxHeight: 360 }}>
-			<TableRowGroup>
-				{from > 0 && <TableRow key="earlier" label="Show earlier" onPress={() => setEarlier(count => count + STEP)} />}
-				{shown.map(message => (
-					<TableCheckboxRow
-						key={message.id}
-						value={message.id}
-						label={nameOf(message.author.id, channel.guild_id, message.author)}
-						subLabel={(textOf(message, channel.guild_id) || '(no text)').replace(/\s+/g, ' ').slice(0, PREVIEW)}
-						checked={picked.has(message.id)}
-						onPress={() => toggle(message)}
-					/>
-				))}
-				{at + later < all.length && <TableRow key="later" label="Show later" onPress={() => setLater(count => count + STEP)} />}
-			</TableRowGroup>
-		</ScrollView>
-	)
+	rerender(channelId, messageId)
+	refresh()
 }
 
 async function forward(messages: Message[], channelId: string) {
@@ -105,53 +120,65 @@ async function forward(messages: Message[], channelId: string) {
 	)
 }
 
-function open(message: Message, channel: Channel, settings: () => Settings) {
-	const { AlertModal, AlertActionButton } = Design
-	const picked = new Map([[message.id, message]])
+function copyPicked(settings: Settings) {
+	if (!selection?.picked.size) return toast('Tap a message first')
+	const { channelId, picked } = selection
+	const count = picked.size
+	copy(
+		format([...picked.values()], settings, ChannelStore().getChannel(channelId)?.guild_id),
+		count === 1 ? '1 message copied' : `${count} messages copied`,
+	)
+	exit()
+}
 
-	AlertActionCreators.openAlert(
-		'multi-copy',
-		<AlertModal
-			title="Multi Copy"
-			content="Tick the messages you want."
-			extraContent={<Picker start={message} channel={channel} picked={picked} />}
-			actions={
-				<>
-					<AlertActionButton
-						text="Copy"
-						variant="primary"
-						onPress={() => {
-							if (!picked.size) return toast('No messages ticked')
-							copy(
-								format([...picked.values()], settings(), channel.guild_id),
-								picked.size === 1 ? '1 message copied' : `${picked.size} messages copied`,
-							)
-						}}
-					/>
-					<AlertActionButton
-						text="Forward"
-						variant="secondary"
-						onPress={() => {
-							if (!picked.size) return toast('No messages ticked')
-							const messages = [...picked.values()]
-							setTimeout(
-								() =>
-									choose(
-										'multi-forward',
-										'Forward to',
-										destinations(channel.id, settings().recent).map(id => ({
-											label: labelFor(id),
-											onPress: () => void forward(messages, id),
-										})),
-									),
-								300,
-							)
-						}}
-					/>
-					<AlertActionButton text="Cancel" variant="secondary" />
-				</>
-			}
-		/>,
+function forwardPicked(settings: Settings) {
+	if (!selection?.picked.size) return toast('Tap a message first')
+	const messages = [...selection.picked.values()]
+	choose(
+		'multi-forward',
+		'Forward to',
+		destinations(selection.channelId, settings.recent).map(id => ({
+			label: labelFor(id),
+			onPress() {
+				exit()
+				void forward(messages, id)
+			},
+		})),
+	)
+}
+
+function Bar({ settings }: { settings: () => Settings }) {
+	const { Button } = Design
+	const insets = ReactNativeSafeAreaContext.useSafeAreaInsets()
+	const [, update] = useReducer((count: number) => count + 1, 0)
+
+	useEffect(() => {
+		listeners.add(update)
+		return () => {
+			listeners.delete(update)
+		}
+	}, [])
+
+	if (!selection) return null
+
+	return (
+		<View
+			pointerEvents="box-none"
+			style={{
+				position: 'absolute',
+				left: 12,
+				right: 12,
+				bottom: (keyboard || insets.bottom) + ABOVE,
+				flexDirection: 'row',
+				gap: 8,
+			}}
+		>
+			<Button size="md" variant="secondary" text="✕" accessibilityLabel="Cancel selection" onPress={exit} />
+			<Button size="md" variant="secondary" text="Forward" onPress={() => forwardPicked(settings())} />
+			<View style={{ flex: 1 }}>
+				<Button size="md" variant="primary" text="Copy" onPress={() => copyPicked(settings())} />
+			</View>
+		</View>
 	)
 }
 
@@ -159,14 +186,53 @@ function open(message: Message, channel: Channel, settings: () => Settings) {
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage, plugin }) {
+		const settings = () => read(jsonStorage, defaults)
+		const host = (rendered: unknown) => (
+			<>
+				{rendered}
+				<Bar settings={settings} />
+			</>
+		)
+		const shown = Keyboard.addListener('keyboardDidShow', event => {
+			keyboard = event.endCoordinates.height
+			refresh()
+		})
+		const hidden = Keyboard.addListener('keyboardDidHide', () => {
+			keyboard = 0
+			refresh()
+		})
+
 		cleanup(
+			exit,
+			() => shown.remove(),
+			() => hidden.remove(),
 			trackRecent(jsonStorage, defaults),
+			onModule(TOASTS, (module: any) => {
+				if (typeof module?.default === 'function') cleanup(after(module, 'default', host))
+				else if (typeof module?.default?.type === 'function') cleanup(after(module.default, 'type', host))
+			}),
+			onFluxEventDispatched<{ channelId?: string }>('CHANNEL_SELECT', payload => {
+				if (selection && payload.channelId !== selection.channelId) exit()
+				return payload
+			}),
+			onMessageTap(toggle),
+			onMessageRow(
+				(message, record, row) => {
+					if (selection?.picked.has(record.id))
+						row.backgroundHighlight = {
+							backgroundColor: processColor(`${COLOR}33`) as number,
+							gutterColor: processColor(COLOR) as number,
+						}
+					return message
+				},
+				error => plugin.reportError(error),
+			),
 			addMessageActions(
 				({ message, channel }) => [
 					{
 						label: 'Multi Copy',
 						icon: 'CopyIcon',
-						onPress: () => open(message, channel, () => read(jsonStorage, defaults)),
+						onPress: () => enter(message, channel.id),
 					},
 				],
 				error => plugin.reportError(error),
@@ -174,6 +240,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		)
 	},
 	SettingsComponent: settingsPage(defaults, [
+		{ type: 'note', text: 'Hold a message and tap Multi Copy, then tap the others you want in the chat.' },
 		{ type: 'switch', key: 'names', label: 'Include names' },
 		{ type: 'switch', key: 'times', label: 'Include times' },
 	]),

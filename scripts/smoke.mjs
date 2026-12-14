@@ -288,6 +288,7 @@ function load(name) {
 				Vibration: { vibrate: () => (vibrations += 1) },
 				Linking: { openURL() {} },
 				processColor: color => color,
+				Keyboard: { addListener: () => ({ remove() {} }) },
 				Share: { share: value => log.shared.push(value) },
 			},
 			ReactJSXRuntime: { jsx, jsxs: jsx, Fragment: 'Fragment' },
@@ -859,48 +860,74 @@ const tests = {
 		const first = t.message({ id: '400000000000000001', content: 'earlier one' })
 		const second = t.message({ id: '400000000000000002', content: `hi <@${t.ids.ME}> <:wave:1>` })
 		const third = t.message({ id: '400000000000000003', content: '', attachments: [{ filename: 'map.png' }] })
-		t.stores.MessageStore.getMessages = () => ({ toArray: () => [third, first, second] })
+		const handlers = new t.MessagesHandlers()
+		const tap = record => {
+			handlers.params
+			handlers.handleTapMessage({ nativeEvent: { messageId: record.id } })
+		}
+		const host = t.paths['modules/toast/native/AppToastContainer.tsx'].default({})
+		const layer = host.props.children[1]
+		const buttons = () => {
+			const bar = t.inner(layer)
+			if (!bar) return
+			const [close, forward, copy] = bar.props.children
+			return { close, forward, copy: copy.props.children }
+		}
+		const tinted = record => !!t.row(record).backgroundHighlight
+
+		assert.equal(buttons(), undefined)
+		tap(first)
+		assert.equal(tinted(first), false)
+
 		await t.press(second, 'Multi Copy')
-		const modal = t.log.alerts[0]
-		const picker = modal.extraContent
-		const rows = () => [t.inner(picker).props.children.props.children].flat(2).filter(Boolean)
-		assert.equal(rows().map(row => row.props.label).join(), 'Show earlier,Pal,Pal')
-		rows()[2].props.onPress()
-		modal.actions.props.children[0].props.onPress()
+		assert.equal(tinted(second), true)
+		tap(third)
+		tap(first)
+		tap(first)
+		assert.equal(tinted(third), true)
+		assert.equal(tinted(first), false)
+		buttons().copy.props.onPress()
 		assert.equal(t.log.copied.at(-1), 'Pal: hi @Me :wave:\nPal: [map.png]')
-		rows()[1].props.onPress()
-		rows()[2].props.onPress()
-		modal.actions.props.children[0].props.onPress()
-		assert.equal(t.log.copied.length, 1)
-		rows()[0].props.onPress()
+		assert.equal(buttons(), undefined)
+		assert.equal(tinted(second), false)
+
 		t.set({ names: false })
-		rows()[1].props.onPress()
-		modal.actions.props.children[0].props.onPress()
-		assert.equal(t.log.copied.at(-1), 'hi @Me :wave:')
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		await t.press(second, 'Multi Copy')
+		tap(second)
+		buttons().copy.props.onPress()
+		assert.equal(t.log.toasts.at(-1), 'Tap a message first')
+		t.emit('CHANNEL_SELECT', { channelId: 'elsewhere' })
+		assert.equal(buttons(), undefined)
+
+		await t.press(second, 'Multi Copy')
+		buttons().close.props.onPress()
+		assert.equal(buttons(), undefined)
 
 		const forwarded = []
 		t.modules.sendForward = { sendForward: async (message, channelId) => forwarded.push([message.id, channelId]), sendForwards() {} }
 		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => ['dm'] }
 		t.channels.dm = { id: 'dm', type: 1, recipients: [t.ids.FRIEND] }
-		rows()[2].props.onPress()
-		modal.actions.props.children[1].props.onPress()
-		await t.settle()
-		const places = t.log.alerts[1].extraContent.props.children.props.children
-		assert.equal(places.length, 2)
-		places[1].props.onPress()
+		await t.press(third, 'Multi Copy')
+		tap(second)
+		buttons().forward.props.onPress()
+		assert.ok(buttons())
+		const places = t.log.alerts.at(-1).extraContent.props.children.props.children
+		places.at(-1).props.onPress()
 		await t.settle()
 		assert.equal(forwarded.map(entry => entry.join()).join(' '), `${second.id},dm ${third.id},dm`)
 		assert.match(t.log.toasts.at(-1), /^Forwarded 2 messages/)
+		assert.equal(buttons(), undefined)
 
 		t.modules.sendForward.sendForward = async message => {
 			if (message.id === third.id) throw { status: 403 }
 		}
-		modal.actions.props.children[1].props.onPress()
-		await t.settle()
+		await t.press(third, 'Multi Copy')
+		tap(second)
+		buttons().forward.props.onPress()
 		t.log.alerts.at(-1).extraContent.props.children.props.children[0].props.onPress()
 		await t.settle()
 		assert.equal(t.log.toasts.at(-1), 'Forwarded 1, 1 could not be sent')
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'who-is-this'(t) {
 		const user = { ...t.users[t.ids.FRIEND], username: 'oldpal', globalName: 'Old Pal' }
