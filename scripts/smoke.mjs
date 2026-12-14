@@ -108,6 +108,7 @@ function load(name) {
 			}),
 	}
 	const sent = log.sent
+	const pressed = []
 	const paths = {
 		'modules/emoji_picker/EmojiPickerUtils.tsx': { useEmojiCategories: () => [] },
 		'modules/user_profile/native/showUserProfileActionSheet.tsx': { default: args => log.profiles.push(args) },
@@ -125,6 +126,15 @@ function load(name) {
 			default: { type: () => jsx('Right', { children: jsx('Row', { children: [jsx('Emoji', {})] }) }) },
 		},
 		'modules/chat_input/native/action_buttons/ChatInputActionButton.tsx': { default: 'ActionButton' },
+		'modules/chat_input/native/accessories/ChatInputExpressionButton.tsx': {
+			default: { type: props => jsx('Smiley', { onPress: () => props.onPress() }) },
+		},
+		'modules/emojis/utils/getEmojiText.tsx': { default: emoji => `:${emoji.name}:` },
+		'utils/EmojiUtils.tsx': { getEmojiUrl: emoji => `https://cdn.discordapp.com/emojis/${emoji.id}.webp` },
+		'modules/emojis/UnicodeEmojis.tsx': { default: { getByCategory: () => [{ name: 'smile', uniqueName: 'smile' }] } },
+		'modules/stickers/native/StickersUtils.tsx': { useStickerCategories: () => [] },
+		'modules/stickers/StickerSendability.tsx': { isSendableSticker: () => true },
+		'actions/GIFPickerActionCreators.tsx': { fetchTrending() {}, fetchTrendingGIFs() {}, search() {} },
 		'modules/messages/native/MessagesHandlers.tsx': { MessagesHandlers },
 		'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx': { default: guildId => [{ label: 'Mark As Read', guildId }] },
 		'modules/guilds_bar/native/GuildsBarGuildMenu.tsx': {},
@@ -147,6 +157,9 @@ function load(name) {
 	const questMenu = { default: () => jsx('Sheet', { children: [jsx('RowGroup', { hasIcons: true, children: 'first' })] }) }
 	const youBar = { type: () => jsx('Bars', { children: jsx('YouBar', {}) }) }
 	const modules = {
+		useKeyboardContextForType: { useKeyboardContextForType: () => ({ type: 'emoji' }) },
+		KeyboardTypes: { KeyboardTypes: { EXPRESSION: 'expression' } },
+		useSharedValue: { useSharedValue: value => ({ value }) },
 		Svg: { Svg: 'Svg', Circle: 'Circle' },
 		getUserAvatarURL: avatars,
 		getUserAvatarSource: avatars,
@@ -181,7 +194,7 @@ function load(name) {
 			),
 		},
 		sendBotMessage: { sendBotMessage: (_, content) => log.local.push(content) },
-		getBestActiveInputForChannelId: { getBestActiveInputForChannelId: () => ({ insertText: text => log.inserted.push(text) }) },
+		getBestActiveInputForChannelId: { getBestActiveInputForChannelId: () => ({ insertText: text => log.inserted.push(text), handleSelectGIF: gif => log.inserted.push(gif), handleSelectSticker: sticker => log.inserted.push(sticker), setText: () => log.inserted.push('cleared') }) },
 		getBuiltInCommands: { getBuiltInCommands: () => [] },
 		type: { type: function QuestContextMenu() { return jsx('Menu', { items: [[{ key: 'first', label: 'first' }]] }) } },
 		CustomStatusSetting: { CustomStatusSetting: { updateSetting: async value => log.requests.push({ method: 'status', value }) }, StatusSetting: {} },
@@ -232,13 +245,18 @@ function load(name) {
 	const valenced = {
 		react: {
 			React: {
-				useState: initial => [initial, () => {}],
+				useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
 				useEffect: effect => {
 					const undo = effect()
 					if (typeof undo === 'function') effects.push(undo)
 				},
 				useRef: initial => ({ current: initial }),
 				useReducer: () => [0, () => {}],
+				Component: class {
+					constructor(props) {
+						this.props = props
+					}
+				},
 				createElement: (type, props) => jsx(type, props),
 				isValidElement: value => !!value && typeof value === 'object' && 'props' in value,
 				Children: { toArray: children => [children].flat().filter(Boolean) },
@@ -249,6 +267,7 @@ function load(name) {
 			},
 			ReactNative: {
 				ScrollView: 'ScrollView',
+				FlatList: 'FlatList',
 				View: 'View',
 				Image: 'Image',
 				Pressable: 'Pressable',
@@ -256,6 +275,8 @@ function load(name) {
 				TextInput: 'TextInput',
 				KeyboardAvoidingView: 'KeyboardAvoidingView',
 				BackHandler: { addEventListener: () => ({ remove() {} }) },
+				StyleSheet: { absoluteFill: {} },
+				useWindowDimensions: () => ({ width: 400, height: 800 }),
 				AppState: {
 					addEventListener: (_, listener) => {
 						appState.push(listener)
@@ -288,7 +309,7 @@ function load(name) {
 				Vibration: { vibrate: () => (vibrations += 1) },
 				Linking: { openURL() {} },
 				processColor: color => color,
-				Keyboard: { addListener: () => ({ remove() {} }) },
+				Keyboard: { metrics: () => undefined, dismiss() {}, addListener: () => ({ remove() {} }) },
 				Share: { share: value => log.shared.push(value) },
 			},
 			ReactJSXRuntime: { jsx, jsxs: jsx, Fragment: 'Fragment' },
@@ -483,6 +504,7 @@ function load(name) {
 			for (const cleanup of cleanups) cleanup()
 		},
 		ids: { ME, FRIEND, CHANNEL, GUILD },
+		react: valenced.react,
 		effects,
 		pushed,
 		boxed,
@@ -504,6 +526,120 @@ function render(element) {
 }
 
 const tests = {
+	async 'popup-picker'(t) {
+		const React = t.react.React
+		const useState = React.useState
+		const BUTTON = 'modules/chat_input/native/accessories/ChatInputExpressionButton.tsx'
+		const elements = (node, out = []) => {
+			if (Array.isArray(node)) node.forEach(child => elements(child, out))
+			else if (node && typeof node === 'object' && 'props' in node && 'type' in node) {
+				out.push(node)
+				for (const value of Object.values(node.props)) if (value && typeof value === 'object') elements(value, out)
+			}
+			return out
+		}
+		const find = (tree, test) => elements(tree).find(test)
+		const mount = element => {
+			const slots = []
+			return () => {
+				let cursor = 0
+				React.useState = initial => {
+					const index = cursor++
+					if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial
+					return [slots[index], value => (slots[index] = typeof value === 'function' ? value(slots[index]) : value)]
+				}
+				try {
+					return element.type(element.props)
+				} finally {
+					React.useState = useState
+				}
+			}
+		}
+		const press = (tree, label) => find(tree, node => node.props.accessibilityLabel === label).props.onPress()
+		const cells = (grid, kind) => {
+			const list = find(grid, node => node.type === 'FlatList')
+			const row = list.props.data.find(row => row.kind === kind)
+			return elements(list.props.renderItem({ item: row })).filter(node => node.props.item).map(node => t.inner(node))
+		}
+
+		const emoji = (name, extra) => ({ id: name, name, guildId: t.ids.GUILD, ...extra })
+		t.stores.SelectedChannelStore.getChannelId = () => t.ids.CHANNEL
+		t.stores.EmojiStore = {
+			getDisambiguatedEmojiContext: () => ({ getNewlyAddedEmojiForGuild: () => [emoji('fresh')] }),
+			searchWithoutFetchingLatest: () => ({ unlocked: [emoji('found')], locked: [] }),
+		}
+		const gifs = { listeners: [], addChangeListener() {}, removeChangeListener() {}, getTrendingCategories: () => [{ type: 0, name: 'Trending GIFs', src: 'a.gif' }, { type: 1, name: 'cats', src: 'b.mp4' }], getResultItems: () => [] }
+		t.stores.GIFPickerViewStore = gifs
+		t.stores.UserSettingsProtoStore = { frecencyWithoutFetchingLatest: { favoriteGifs: { gifs: { 'https://tenor.com/a': { src: 'https://media.tenor.com/xAAAPo/a.mp4', width: 1, height: 1, order: 1 } } } } }
+		Object.assign(t.paths['modules/emoji_picker/EmojiPickerUtils.tsx'], {
+			useEmojiCategories: () => [
+				{ type: 'TOP_GUILD_EMOJI', emojis: [emoji('husk'), emoji('fresh')] },
+				{ type: 'GUILD', guild: { id: t.ids.GUILD, name: 'Server' }, emojis: [emoji('locked')], emojisDisabled: new Set(['locked']) },
+				{ type: 'UNICODE', id: 'people' },
+			],
+			getStringForEmojiCategory: (type, name) => (name ? `Top emojis in ${name}` : type),
+		})
+
+		let keyboard = 0
+		const button = t.paths[BUTTON].default
+		button.type({ active: true, onPress: () => keyboard++ }).props.onPress()
+		assert.equal(keyboard, 1)
+
+		const smiley = button.type({ active: false, onPress: () => keyboard++ })
+		smiley.props.ref({ measureInWindow: callback => callback(0, 700, 40, 40) })
+		smiley.props.onPress()
+		assert.equal(keyboard, 1)
+
+		const layer = t.paths['modules/toast/native/AppToastContainer.tsx'].default({}).props.children[1]
+		const popup = mount(t.inner(layer).props.children)
+		let tree = popup()
+		tree.props.ref.current = { measureInWindow: callback => callback(0, 0, 400, 800) }
+		tree.props.onLayout()
+		tree = popup()
+		const panel = find(tree, node => node.type === 'AnimatedView')
+		assert.equal(panel.props.style[1].bottom, 108)
+		assert.equal(panel.props.style[1].height, 460)
+
+		let content = mount(find(tree, node => node.props.channel && node.props.size))
+		let grid = mount(content())()
+		const [husk] = cells(grid, 'row')
+		husk.props.onPress()
+		assert.equal(cells(grid, 'new').length, 1)
+		const locked = cells(grid, 'row').find(cell => cell.props.accessibilityLabel === ':locked:')
+		assert.equal(locked, undefined)
+		assert.deepEqual(t.log.inserted, [':husk:'])
+
+		smiley.props.onPress()
+		tree = popup()
+		press(tree, 'Stickers')
+		tree = popup()
+		t.paths['modules/stickers/native/StickersUtils.tsx'].useStickerCategories = () => [{ type: 'GUILD', id: t.ids.GUILD, name: 'Server', stickers: [{ id: '1', name: 'wave', format_type: 1 }] }]
+		content = mount(find(tree, node => node.props.channel && node.props.size))
+		grid = mount(content())()
+		cells(grid, 'row')[0].props.onPress()
+		assert.deepEqual(t.log.inserted.slice(1), [{ id: '1', name: 'wave', format_type: 1 }, 'cleared'])
+
+		smiley.props.onPress()
+		tree = popup()
+		press(tree, 'GIFs')
+		tree = popup()
+		const gifTab = find(tree, node => node.props.setQuery)
+		const gifView = mount(gifTab)
+		let view = gifView()
+		assert.ok(find(view, node => node.props.accessibilityLabel === 'cats'))
+		press(view, 'Favorites')
+		view = gifView()
+		const still = find(view, node => node.props.accessibilityLabel === 'GIF')
+		assert.equal(find(still, node => node.type === 'Image').props.source.uri, 'https://media.tenor.com/xAAAAC/a.gif')
+		still.props.onPress()
+		assert.equal(t.log.inserted.at(-1).url, 'https://tenor.com/a')
+
+		smiley.props.onPress()
+		tree = popup()
+		press(tree, 'Close picker')
+		assert.equal(t.inner(layer), null)
+	},
+
 	async 'channel-guard'(t) {
 		assert.equal(t.send('free'), 'free')
 		await t.press(t.message(), 'Guard This Channel')

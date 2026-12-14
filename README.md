@@ -32,6 +32,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Multi Copy | Hold a message and tap Multi Copy, then tap others in the chat to copy or forward them. |
 | Pick Someone | Use /pick to choose a random person who recently talked in the channel, with an optional reason. |
 | Ping Drop | Shows a floating bubble with the avatar of whoever pings you, tap it to open the message. |
+| Pop Off! | Opens emojis, GIFs and stickers in a floating pop-up like on PC instead of a full keyboard. |
 | Quest Duration | Shows how long a video quest takes in its ⋯ menu, on the Quests page and in the quest dock. |
 | Quiet Hours | Mutes the servers you pick during the hours you set and unmutes them afterwards. |
 | Quote Jar | Hold a message to save it to your quote jar, then post a random saved quote with /jar. |
