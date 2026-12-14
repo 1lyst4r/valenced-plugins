@@ -2750,7 +2750,7 @@
       "description": "Tells you when slowmode is over, so you know you can post again.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -2770,6 +2770,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.your-turn@1.0.1.zip",
           "sha256": "70e5a3c62799063ead10c82fa7204e98d432b54aea20473a2e58083c5acb7664",
           "size": 3021,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.your-turn@1.0.2.zip",
+          "sha256": "dfb751d627c6d768870b69cf88ffcc5af6741d7f6c8ba78970e6e6287dc6ddb9",
+          "size": 3031,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
