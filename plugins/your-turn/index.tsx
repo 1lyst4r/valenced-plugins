@@ -13,6 +13,7 @@ interface Settings {
 const defaults: Settings = { minimum: '10' }
 const SEND = 0
 const SETTLE = 500
+const TICK = 1000
 const EVENTS = ['MESSAGE_CREATE', 'SLOWMODE_RESET_COOLDOWN', 'SLOWMODE_SET_COOLDOWN']
 
 // Functions
@@ -27,7 +28,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		let active = true
 
 		const wait = (channelId: string, ms: number) =>
-			timers.set(channelId, setTimeout(() => done(channelId), ms + SETTLE))
+			timers.set(channelId, setTimeout(() => done(channelId), Math.min(ms, TICK) + SETTLE))
 
 		const done = (channelId: string) => {
 			timers.delete(channelId)
