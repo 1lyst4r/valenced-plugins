@@ -129,12 +129,18 @@ function load(name) {
 		'modules/chat_input/native/accessories/ChatInputExpressionButton.tsx': {
 			default: { type: props => jsx('Smiley', { onPress: () => props.onPress() }) },
 		},
-		'modules/emojis/utils/getEmojiText.tsx': { default: emoji => `:${emoji.name}:` },
-		'utils/EmojiUtils.tsx': { getEmojiUrl: emoji => `https://cdn.discordapp.com/emojis/${emoji.id}.webp` },
-		'modules/emojis/UnicodeEmojis.tsx': { default: { getByCategory: () => [{ name: 'smile', uniqueName: 'smile' }] } },
-		'modules/stickers/native/StickersUtils.tsx': { useStickerCategories: () => [] },
+		'utils/EmojiUtils.tsx': {
+			default: {
+				getEmojiUnavailableReasons: ({ categoryEmojis }) => ({
+					emojisUnfiltered: categoryEmojis,
+					emojisDisabled: new Set(categoryEmojis.filter(emoji => emoji.name === 'locked').map(emoji => emoji.id)),
+				}),
+			},
+		},
+		'modules/emojis/UnicodeEmojis.tsx': {
+			default: { getCategories: () => ['people'], getByCategory: () => [{ name: 'smile', uniqueName: 'smile', surrogates: '😄', url: 'smile.png' }] },
+		},
 		'modules/stickers/StickerSendability.tsx': { isSendableSticker: () => true },
-		'actions/GIFPickerActionCreators.tsx': { fetchTrending() {}, fetchTrendingGIFs() {}, search() {} },
 		'modules/messages/native/MessagesHandlers.tsx': { MessagesHandlers },
 		'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx': { default: guildId => [{ label: 'Mark As Read', guildId }] },
 		'modules/guilds_bar/native/GuildsBarGuildMenu.tsx': {},
@@ -252,6 +258,9 @@ function load(name) {
 				},
 				useRef: initial => ({ current: initial }),
 				useReducer: () => [0, () => {}],
+				useMemo: create => create(),
+				useCallback: callback => callback,
+				memo: component => component,
 				Component: class {
 					constructor(props) {
 						this.props = props
@@ -309,7 +318,7 @@ function load(name) {
 				Vibration: { vibrate: () => (vibrations += 1) },
 				Linking: { openURL() {} },
 				processColor: color => color,
-				Keyboard: { metrics: () => undefined, dismiss() {}, addListener: () => ({ remove() {} }) },
+				Keyboard: { metrics: () => undefined, isVisible: () => false, dismiss() {}, addListener: () => ({ remove() {} }) },
 				Share: { share: value => log.shared.push(value) },
 			},
 			ReactJSXRuntime: { jsx, jsxs: jsx, Fragment: 'Fragment' },
@@ -562,22 +571,40 @@ const tests = {
 			return elements(list.props.renderItem({ item: row })).filter(node => node.props.item).map(node => t.inner(node))
 		}
 
+		const all = grid => {
+			const list = find(grid, node => node.type === 'FlatList')
+			return list.props.data
+				.filter(row => row.kind !== 'head')
+				.flatMap(row => elements(list.props.renderItem({ item: row })).filter(node => node.props.item).map(node => t.inner(node)))
+		}
+		const label = (grid, name) => all(grid).find(cell => cell.props.accessibilityLabel === name)
+
 		const emoji = (name, extra) => ({ id: name, name, guildId: t.ids.GUILD, ...extra })
 		t.stores.SelectedChannelStore.getChannelId = () => t.ids.CHANNEL
 		t.stores.EmojiStore = {
-			getDisambiguatedEmojiContext: () => ({ getNewlyAddedEmojiForGuild: () => [emoji('fresh')] }),
+			getDisambiguatedEmojiContext: () => ({
+				getTopEmojiWithoutFetchingLatest: () => [emoji('husk')],
+				getNewlyAddedEmojiForGuild: () => [emoji('fresh')],
+				getFrequentlyUsedEmojisWithoutFetchingLatest: () => [],
+				favoriteEmojisWithoutFetchingLatest: [],
+				getGroupedCustomEmoji: () => new Map([[t.ids.GUILD, [emoji('locked'), emoji('hidden')]]]),
+			}),
+			getHiddenEmojiIds: () => new Set(['hidden']),
 			searchWithoutFetchingLatest: () => ({ unlocked: [emoji('found')], locked: [] }),
 		}
-		const gifs = { listeners: [], addChangeListener() {}, removeChangeListener() {}, getTrendingCategories: () => [{ type: 0, name: 'Trending GIFs', src: 'a.gif' }, { type: 1, name: 'cats', src: 'b.mp4' }], getResultItems: () => [] }
-		t.stores.GIFPickerViewStore = gifs
+		t.stores.SortedGuildStore = { getFlattenedGuildIds: () => [t.ids.GUILD] }
+		t.stores.StickersStore = {
+			getAllGuildStickers: () => new Map([[t.ids.GUILD, [{ id: '1', name: 'wave', format_type: 1, guild_id: t.ids.GUILD }]]]),
+			getStickerById: () => undefined,
+		}
 		t.stores.UserSettingsProtoStore = { frecencyWithoutFetchingLatest: { favoriteGifs: { gifs: { 'https://tenor.com/a': { src: 'https://media.tenor.com/xAAAPo/a.mp4', width: 1, height: 1, order: 1 } } } } }
-		Object.assign(t.paths['modules/emoji_picker/EmojiPickerUtils.tsx'], {
-			useEmojiCategories: () => [
-				{ type: 'TOP_GUILD_EMOJI', emojis: [emoji('husk'), emoji('fresh')] },
-				{ type: 'GUILD', guild: { id: t.ids.GUILD, name: 'Server' }, emojis: [emoji('locked')], emojisDisabled: new Set(['locked']) },
-				{ type: 'UNICODE', id: 'people' },
-			],
-			getStringForEmojiCategory: (type, name) => (name ? `Top emojis in ${name}` : type),
+		t.modules.HTTP.HTTP.get = async request => ({
+			ok: true,
+			status: 200,
+			body:
+				request.url === '/gifs/trending'
+					? { categories: [{ name: 'cats', src: 'b.webp' }], gifs: [{ src: 'a.webp' }] }
+					: [{ id: '7', url: 'https://tenor.com/c', src: 'c.webp', gif_src: 'c.gif', width: 1, height: 1 }],
 		})
 
 		let keyboard = 0
@@ -599,32 +626,37 @@ const tests = {
 		const panel = find(tree, node => node.type === 'AnimatedView')
 		assert.equal(panel.props.style[1].bottom, 108)
 		assert.equal(panel.props.style[1].height, 460)
+		assert.equal(panel.props.style[1].width, 384)
 
-		let content = mount(find(tree, node => node.props.channel && node.props.size))
-		let grid = mount(content())()
-		const [husk] = cells(grid, 'row')
-		husk.props.onPress()
+		const content = () => mount(find(popup(), node => node.props.channel && node.props.size))
+		let grid = mount(content()())()
+		assert.equal(cells(grid, 'row')[0].props.accessibilityLabel, ':husk:')
 		assert.equal(cells(grid, 'new').length, 1)
-		const locked = cells(grid, 'row').find(cell => cell.props.accessibilityLabel === ':locked:')
-		assert.equal(locked, undefined)
+		assert.equal(label(grid, ':hidden:'), undefined)
+		assert.equal(label(grid, ':locked:').props.accessibilityState.disabled, true)
+		label(grid, ':locked:').props.onPress()
+		assert.equal(t.log.toasts.at(-1), "You can't use this here")
+		cells(grid, 'row')[0].props.onPress()
 		assert.deepEqual(t.log.inserted, [':husk:'])
+
+		smiley.props.onPress()
+		grid = mount(content()())()
+		label(grid, ':smile:').props.onPress()
+		assert.deepEqual(t.log.inserted, [':husk:', '😄'])
 
 		smiley.props.onPress()
 		tree = popup()
 		press(tree, 'Stickers')
-		tree = popup()
-		t.paths['modules/stickers/native/StickersUtils.tsx'].useStickerCategories = () => [{ type: 'GUILD', id: t.ids.GUILD, name: 'Server', stickers: [{ id: '1', name: 'wave', format_type: 1 }] }]
-		content = mount(find(tree, node => node.props.channel && node.props.size))
-		grid = mount(content())()
+		grid = mount(content()())()
 		cells(grid, 'row')[0].props.onPress()
-		assert.deepEqual(t.log.inserted.slice(1), [{ id: '1', name: 'wave', format_type: 1 }, 'cleared'])
+		assert.deepEqual(t.log.inserted.slice(2), [{ id: '1', name: 'wave', format_type: 1, guild_id: t.ids.GUILD }, 'cleared'])
 
+		await t.settle()
 		smiley.props.onPress()
 		tree = popup()
 		press(tree, 'GIFs')
-		tree = popup()
-		const gifTab = find(tree, node => node.props.setQuery)
-		const gifView = mount(gifTab)
+		const gifTab = () => mount(find(popup(), node => node.props.setQuery))
+		let gifView = gifTab()
 		let view = gifView()
 		assert.ok(find(view, node => node.props.accessibilityLabel === 'cats'))
 		press(view, 'Favorites')
@@ -633,6 +665,15 @@ const tests = {
 		assert.equal(find(still, node => node.type === 'Image').props.source.uri, 'https://media.tenor.com/xAAAAC/a.gif')
 		still.props.onPress()
 		assert.equal(t.log.inserted.at(-1).url, 'https://tenor.com/a')
+
+		smiley.props.onPress()
+		tree = popup()
+		press(tree, 'GIFs')
+		gifView = gifTab()
+		press(gifView(), 'Trending GIFs')
+		await t.settle()
+		press(gifView(), 'GIF')
+		assert.equal(t.log.inserted.at(-1).gifSrc, 'c.gif')
 
 		smiley.props.onPress()
 		tree = popup()

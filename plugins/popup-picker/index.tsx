@@ -7,7 +7,7 @@ import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-saf
 import { after } from '@valenced/patcher'
 import { getErrorStack } from '@valenced/utils/error'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { cloneElement, Component, isValidElement, useEffect, useReducer, useRef, useState } from 'react'
+import { cloneElement, Component, isValidElement, memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
 	Animated,
@@ -22,8 +22,9 @@ import {
 	useWindowDimensions,
 	View,
 } from 'react-native'
+import type { ImageSourcePropType } from 'react-native'
 import { onModule } from '../../shared/dmrow'
-import { findByProps } from '../../shared/modules'
+import { findByProps, rest } from '../../shared/modules'
 import { safeInstead } from '../../shared/patch'
 import { ChannelStore, GuildStore, SelectedChannelStore, storeNamed, UserStore } from '../../shared/stores'
 import type { Channel } from '../../shared/stores'
@@ -47,20 +48,27 @@ interface ChatInput {
 	setText(text: string): void
 }
 
+interface ChatInputs {
+	getBestActiveInputForChannelId(id: string): ChatInput | undefined
+}
+
 interface Emoji {
 	id?: string
 	name: string
 	uniqueName?: string
 	guildId?: string
 	animated?: boolean
+	surrogates?: string
+	optionallyDiverseSequence?: string
+	url?: string | number
 }
 
 interface Sticker {
 	id: string
 	name: string
-	tags?: string
 	format_type: number
 	guild_id?: string
+	available?: boolean
 }
 
 interface Gif {
@@ -73,19 +81,19 @@ interface Gif {
 }
 
 interface Tile {
-	type: number | string
 	name: string
 	src: string
+	trending?: boolean
 }
 
 interface Item {
 	key: string
-	image?: { uri: string } | number
+	image(): ImageSourcePropType | undefined
 	label: string
 	from?: string
 	locked: boolean
 	popular?: boolean
-	pick(): void
+	use(input: ChatInput): void
 }
 
 interface Section {
@@ -106,26 +114,24 @@ interface Row {
 }
 
 type Tab = 'gif' | 'sticker' | 'emoji'
-type GifView = 'tiles' | 'favorites' | 'results'
 
 // Variables
 const BUTTON = 'modules/chat_input/native/accessories/ChatInputExpressionButton.tsx'
 const TOASTS = 'modules/toast/native/AppToastContainer.tsx'
-const EMOJI_PICKER = 'modules/emoji_picker/EmojiPickerUtils.tsx'
-const EMOJI_TEXT = 'modules/emojis/utils/getEmojiText.tsx'
 const EMOJI_UTILS = 'utils/EmojiUtils.tsx'
 const UNICODE = 'modules/emojis/UnicodeEmojis.tsx'
-const STICKERS = 'modules/stickers/native/StickersUtils.tsx'
 const SENDABLE = 'modules/stickers/StickerSendability.tsx'
-const GIF_ACTIONS = 'actions/GIFPickerActionCreators.tsx'
 const CHAT = 3
 const HEIGHT = 460
-const MIN_HEIGHT = 200
+const MAX_WIDTH = 440
 const GAP = 8
 const RAIL = 48
 const HEAD = 32
 const PADDING = 20
 const GIF_HEIGHT = 110
+const GIF_FORMAT = 'tinywebp'
+const GIF_IMAGE = 1
+const RECENT_STICKERS = 16
 const NEW = '#248046'
 const POPULAR = '#e8743b'
 const MUTED = '#949ba4'
@@ -135,11 +141,26 @@ const TABS: [Tab, string][] = [
 	['emoji', 'Emoji'],
 ]
 const HINTS: Record<Tab, string> = { gif: 'Search Tenor', sticker: 'Find stickers', emoji: 'Find the perfect emoji' }
+const CATEGORIES: Record<string, string> = {
+	people: 'People',
+	nature: 'Nature',
+	food: 'Food & Drink',
+	activity: 'Activities',
+	travel: 'Travel & Places',
+	objects: 'Objects',
+	symbols: 'Symbols',
+	flags: 'Flags',
+}
 const AnimatedView = Animated.View
 const listeners = new Set<() => void>()
+const icons = new Map<string, any>()
+const gifs = new Map<string, Gif[]>()
 let shown: Shown | undefined
 let report: ((error: string) => void) | undefined
 let useStyles: (() => Record<string, any>) | undefined
+let inputs: ChatInputs | undefined
+let unicodeSections: Section[] | undefined
+let tiles: Tile[] | undefined
 
 // Functions
 function load(path: string): any {
@@ -161,15 +182,50 @@ function close() {
 }
 
 const chatInput = (channelId: string) =>
-	findByProps<{ getBestActiveInputForChannelId(id: string): ChatInput | undefined }>(
-		'getBestActiveInputForChannelId',
-	)?.getBestActiveInputForChannelId(channelId)
+	(inputs ??= findByProps<ChatInputs>('getBestActiveInputForChannelId'))?.getBestActiveInputForChannelId(channelId)
 
-function send(channelId: string, use: (input: ChatInput) => void) {
-	const input = chatInput(channelId)
+function send(use: (input: ChatInput) => void) {
+	const input = shown && chatInput(shown.channelId)
 	if (input) use(input)
 	else toast("Couldn't find the chat box")
 	close()
+}
+
+const locale = () => (storeNamed('LocaleStore')?.locale as string | undefined) ?? 'en-US'
+
+function loadTiles() {
+	if (tiles) return
+	tiles = []
+	rest<{ categories: Tile[]; gifs: Gif[] }>('get', { url: '/gifs/trending', query: { media_format: GIF_FORMAT, locale: locale() } })
+		.then(({ body }) => {
+			const preview = body.gifs?.[0]
+			tiles = [
+				...(preview ? [{ name: 'Trending GIFs', src: preview.src, trending: true }] : []),
+				...body.categories.map(category => ({ name: category.name, src: category.src })),
+			]
+			refresh()
+		})
+		.catch(() => {
+			tiles = undefined
+			toast("Couldn't load GIFs")
+		})
+}
+
+function loadGifs(key: string, url: string, query: Record<string, string | number>) {
+	if (gifs.has(key)) return
+	gifs.set(key, [])
+	rest<any[]>('get', { url, query: { ...query, media_format: GIF_FORMAT, locale: locale(), limit: 50 } })
+		.then(({ body }) => {
+			gifs.set(
+				key,
+				body.map(gif => ({ id: gif.id, url: gif.url, src: gif.src, gifSrc: gif.gif_src, width: gif.width, height: gif.height, format: GIF_IMAGE })),
+			)
+			refresh()
+		})
+		.catch(() => {
+			gifs.delete(key)
+			toast("Couldn't load GIFs")
+		})
 }
 
 function open(anchor: Anchor | null) {
@@ -180,6 +236,7 @@ function open(anchor: Anchor | null) {
 		Keyboard.dismiss()
 		shown = { key: Date.now(), channelId, anchor }
 		refresh()
+		loadTiles()
 	}
 	return true
 }
@@ -195,9 +252,20 @@ function still(gif: { src: string; gifSrc?: string }) {
 	return /\.(mp4|webm)(\?|$)/.test(src) ? src.replace('AAAPo/', 'AAAAC/').replace(/\.(mp4|webm)/, '.gif') : src
 }
 
+const guildName = (guildId?: string | null) =>
+	guildId ? (GuildStore().getGuild(guildId) as { name?: string } | undefined)?.name : undefined
+
+function sortGuilds(ids: string[], current?: string) {
+	const order: string[] = storeNamed('SortedGuildStore')?.getFlattenedGuildIds?.() ?? []
+	const rank = new Map(order.map((id, index) => [id, index]))
+	const place = (id: string) => (id === current ? -1 : rank.get(id) ?? order.length)
+	return [...ids].sort((a, b) => place(a) - place(b))
+}
+
 function guildIcon(guildId: string, style: Record<string, any>) {
 	const guild = GuildStore().getGuild(guildId) as { name?: string; icon?: string } | undefined
-	if (guild?.icon) return <Image source={{ uri: `https://cdn.discordapp.com/icons/${guildId}/${guild.icon}.png?size=64` }} style={style.guild} />
+	if (guild?.icon)
+		return <Image source={{ uri: `https://cdn.discordapp.com/icons/${guildId}/${guild.icon}.png?size=64` }} style={style.guild} fadeDuration={0} />
 	const letters = (guild?.name ?? '?').split(/\s+/).map(word => word[0]).join('').slice(0, 3)
 	return (
 		<View style={style.guild}>
@@ -209,7 +277,8 @@ function guildIcon(guildId: string, style: Record<string, any>) {
 }
 
 function Icon({ name, fallback }: { name: string; fallback: string }) {
-	const Found = lookupGeneratedIconComponent(name as never) as any
+	if (!icons.has(name)) icons.set(name, lookupGeneratedIconComponent(name as never))
+	const Found = icons.get(name)
 	if (Found) return <Found size="xs" />
 	return (
 		<Design.Text variant="text-sm/bold" color="text-muted">
@@ -218,11 +287,123 @@ function Icon({ name, fallback }: { name: string; fallback: string }) {
 	)
 }
 
+function emojiItem(emoji: Emoji, locked = false, popular?: boolean): Item {
+	return {
+		key: emoji.id ?? emoji.uniqueName ?? emoji.name,
+		image: () => {
+			if (emoji.id) return { uri: `https://cdn.discordapp.com/emojis/${emoji.id}.${emoji.animated ? 'gif' : 'webp'}?size=48` }
+			return typeof emoji.url === 'string' ? { uri: emoji.url } : emoji.url
+		},
+		label: `:${emoji.uniqueName ?? emoji.name}:`,
+		from: guildName(emoji.guildId),
+		locked,
+		popular,
+		use: input => input.insertText(emoji.id ? `:${emoji.name}:` : emoji.optionallyDiverseSequence ?? emoji.surrogates ?? `:${emoji.name}:`, null, true),
+	}
+}
+
+function unicode() {
+	if (unicodeSections) return unicodeSections
+	const emojis = load(UNICODE)?.default
+	if (!emojis) return []
+	unicodeSections = (emojis.getCategories() as string[])
+		.map(id => {
+			const items = ((emojis.getByCategory(id) ?? []) as Emoji[]).map(emoji => emojiItem(emoji))
+			return {
+				key: id,
+				title: CATEGORIES[id] ?? id,
+				icon: items[0] && <Image source={items[0].image()} style={{ width: 22, height: 22 }} fadeDuration={0} />,
+				items,
+			}
+		})
+		.filter(section => section.items.length)
+	return unicodeSections
+}
+
+function emojiSections(channel: Channel, style: Record<string, any>): Section[] {
+	const store = storeNamed('EmojiStore')
+	const guildId = channel.guild_id ?? undefined
+	const context = store.getDisambiguatedEmojiContext(guildId)
+	const reasons = load(EMOJI_UTILS)?.default?.getEmojiUnavailableReasons
+	const items = (emojis: Emoji[] | undefined, popular?: boolean) => {
+		if (!emojis?.length) return []
+		if (!reasons) return emojis.map(emoji => emojiItem(emoji, false, popular))
+		const { emojisUnfiltered, emojisDisabled } = reasons({ categoryEmojis: emojis, channel, guildId, intention: CHAT })
+		return (emojisUnfiltered as Emoji[]).map(emoji => emojiItem(emoji, emojisDisabled.has(emoji.id), popular))
+	}
+
+	const sections: Section[] = []
+	if (guildId)
+		sections.push({
+			key: 'top',
+			title: `Top emojis in ${guildName(guildId) ?? 'this server'}`,
+			icon: <Icon name="TrophyIcon" fallback="★" />,
+			items: items(context.getTopEmojiWithoutFetchingLatest(guildId), true),
+			fresh: items(context.getNewlyAddedEmojiForGuild(guildId)),
+		})
+	sections.push(
+		{ key: 'recent', title: 'Frequently used', icon: <Icon name="ClockIcon" fallback="◷" />, items: items(context.getFrequentlyUsedEmojisWithoutFetchingLatest()) },
+		{ key: 'favorites', title: 'Favorites', icon: <Icon name="StarIcon" fallback="☆" />, items: items(context.favoriteEmojisWithoutFetchingLatest) },
+	)
+
+	const grouped: Map<string, Emoji[]> = context.getGroupedCustomEmoji() ?? new Map()
+	for (const id of sortGuilds([...grouped.keys()], guildId)) {
+		const hidden: Set<string> | undefined = store.getHiddenEmojiIds?.(id)
+		sections.push({
+			key: id,
+			title: guildName(id) ?? '',
+			icon: guildIcon(id, style),
+			items: items(grouped.get(id)?.filter(emoji => !hidden?.has(emoji.id!))),
+		})
+	}
+
+	return [...sections, ...unicode()].filter(section => section.items.length || section.fresh?.length)
+}
+
+function stickerSections(channel: Channel, style: Record<string, any>): Section[] {
+	const store = storeNamed('StickersStore')
+	const frecency = storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest
+	const sendable = load(SENDABLE)?.isSendableSticker
+	const user = UserStore().getCurrentUser()
+	const item = (sticker: Sticker): Item => ({
+		key: sticker.id,
+		image: () =>
+			sticker.format_type === 3
+				? undefined
+				: { uri: `https://media.discordapp.net/stickers/${sticker.id}.${sticker.format_type === 4 ? 'gif' : 'png'}?size=160` },
+		label: sticker.name,
+		from: guildName(sticker.guild_id),
+		locked: sticker.available === false || (sendable ? !sendable(sticker, user, channel) : false),
+		use: input => {
+			if (input.handleSelectSticker(sticker)) input.setText('')
+		},
+	})
+	const byIds = (ids: string[]) => ids.map(id => store?.getStickerById(id) as Sticker | undefined).filter((sticker): sticker is Sticker => !!sticker).map(item)
+
+	const used = Object.entries((frecency?.stickerFrecency?.stickers ?? {}) as Record<string, { score?: number; totalUses?: number }>)
+		.sort(([, a], [, b]) => (b.score ?? b.totalUses ?? 0) - (a.score ?? a.totalUses ?? 0))
+		.slice(0, RECENT_STICKERS)
+		.map(([id]) => id)
+	const all = store?.getAllGuildStickers()
+	const guilds = new Map<string, Sticker[]>(typeof all?.get === 'function' ? all : Object.entries(all ?? {}))
+
+	const sections: Section[] = [
+		{ key: 'recent', title: 'Frequently used', icon: <Icon name="ClockIcon" fallback="◷" />, items: byIds(used) },
+		{ key: 'favorites', title: 'Favorites', icon: <Icon name="StarIcon" fallback="☆" />, items: byIds(frecency?.favoriteStickers?.stickerIds ?? []) },
+		...sortGuilds([...guilds.keys()], channel.guild_id ?? undefined).map(id => ({
+			key: id,
+			title: guildName(id) ?? '',
+			icon: guildIcon(id, style),
+			items: (guilds.get(id) ?? []).map(item),
+		})),
+	]
+	return sections.filter(section => section.items.length)
+}
+
 function styles() {
 	useStyles ??= Design.createStyles({
 		panel: {
 			position: 'absolute',
-			left: GAP,
 			right: GAP,
 			backgroundColor: color('BACKGROUND_SURFACE_HIGH', '#26272c'),
 			borderColor: color('BORDER_SUBTLE', '#35363c'),
@@ -323,23 +504,25 @@ function styles() {
 		},
 		shade: { backgroundColor: 'rgba(0, 0, 0, 0.45)' },
 		back: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 4 },
+		empty: { padding: PADDING, alignItems: 'center' },
 	}) as () => Record<string, any>
 	return useStyles!()
 }
 
-function Cell({ item, size, inspect }: { item: Item; size: number; inspect(item: Item): void }) {
+const Cell = memo(function Cell({ item, size, inspect }: { item: Item; size: number; inspect(item: Item): void }) {
 	const style = styles()
+	const image = item.image()
 	return (
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={item.label}
 			accessibilityState={{ disabled: item.locked }}
-			onPress={() => (item.locked ? toast("You can't use this here") : item.pick())}
+			onPress={() => (item.locked ? toast("You can't use this here") : send(item.use))}
 			onLongPress={() => inspect(item)}
 			style={({ pressed }) => [style.cell, { width: size, height: size }, pressed && style.pressed, item.locked && style.locked]}
 		>
-			{item.image ? (
-				<Image source={item.image} style={{ width: size - 8, height: size - 8 }} resizeMode="contain" />
+			{image ? (
+				<Image source={image} style={{ width: size - 8, height: size - 8 }} resizeMode="contain" fadeDuration={0} />
 			) : (
 				<Design.Text variant="text-xs/medium" color="text-muted" numberOfLines={2}>
 					{item.label}
@@ -347,14 +530,15 @@ function Cell({ item, size, inspect }: { item: Item; size: number; inspect(item:
 			)}
 		</Pressable>
 	)
-}
+})
 
 function Footer({ item }: { item?: Item }) {
 	const style = styles()
 	if (!item) return <View style={style.footer} />
+	const image = item.image()
 	return (
 		<View style={style.footer}>
-			{item.image && <Image source={item.image} style={{ width: 32, height: 32 }} resizeMode="contain" />}
+			{image && <Image source={image} style={{ width: 32, height: 32 }} resizeMode="contain" fadeDuration={0} />}
 			<View style={style.names}>
 				<Design.Text variant="text-md/bold" color="text-default" numberOfLines={1}>
 					{item.label}
@@ -384,63 +568,76 @@ function Grid({ sections, columns, size, rail }: { sections: Section[]; columns:
 	const [current, setCurrent] = useState(0)
 	const [inspected, setInspected] = useState<Item>()
 
-	const rows: Row[] = []
-	const starts: number[] = []
-	let offset = 0
-	const add = (row: Omit<Row, 'offset'>) => {
-		rows.push({ ...row, offset })
-		offset += row.height
-	}
-	sections.forEach((section, index) => {
-		starts.push(offset)
-		if (section.title) add({ key: `${section.key}:head`, kind: 'head', section: index, height: HEAD, items: [] })
-		if (closed.includes(section.key)) return
-		chunk(section.items, columns).forEach((items, line) =>
-			add({ key: `${section.key}:${line}`, kind: 'row', section: index, height: size, items }),
-		)
-		chunk(section.fresh ?? [], columns).forEach((items, line) =>
-			add({ key: `${section.key}:new${line}`, kind: 'new', section: index, height: size + 18, items }),
-		)
-	})
-	const shownItem = inspected ?? sections.find(section => section.items.length)?.items[0]
-
-	const toggle = (key: string) =>
-		setClosed(keys => (keys.includes(key) ? keys.filter(other => other !== key) : [...keys, key]))
-
-	const render = ({ item: row }: { item: Row }) => {
-		const section = sections[row.section]
-		if (row.kind === 'head') {
-			const isClosed = closed.includes(section.key)
-			return (
-				<Pressable
-					accessibilityRole="button"
-					accessibilityState={{ expanded: !isClosed }}
-					onPress={() => toggle(section.key)}
-					style={style.head}
-				>
-					{section.icon}
-					<Design.Text variant="text-sm/semibold" color="text-muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-						{section.title}
-					</Design.Text>
-					<View style={isClosed && style.closedChevron}>
-						<Icon name="ChevronSmallDownIcon" fallback="⌄" />
-					</View>
-				</Pressable>
-			)
+	const { rows, starts, sticky } = useMemo(() => {
+		const rows: Row[] = []
+		const starts: number[] = []
+		let offset = 0
+		const add = (row: Omit<Row, 'offset'>) => {
+			rows.push({ ...row, offset })
+			offset += row.height
 		}
-		const cells = row.items.map(item => <Cell key={item.key} item={item} size={size} inspect={setInspected} />)
-		if (row.kind === 'row') return <View style={style.row}>{cells}</View>
-		return (
-			<View style={style.fresh}>
-				{cells}
-				<View style={style.tag}>
-					<Design.Text variant="text-xxs/bold" color="text-default" style={{ color: '#ffffff' }}>
-						✦ NEW
-					</Design.Text>
+		sections.forEach((section, index) => {
+			starts.push(offset)
+			if (section.title) add({ key: `${section.key}:head`, kind: 'head', section: index, height: HEAD, items: [] })
+			if (closed.includes(section.key)) return
+			chunk(section.items, columns).forEach((items, line) =>
+				add({ key: `${section.key}:${line}`, kind: 'row', section: index, height: size, items }),
+			)
+			chunk(section.fresh ?? [], columns).forEach((items, line) =>
+				add({ key: `${section.key}:new${line}`, kind: 'new', section: index, height: size + 18, items }),
+			)
+		})
+		return { rows, starts, sticky: rows.flatMap((row, index) => (row.kind === 'head' ? [index] : [])) }
+	}, [sections, closed, columns, size])
+
+	const render = useCallback(
+		({ item: row }: { item: Row }) => {
+			const section = sections[row.section]
+			if (row.kind === 'head') {
+				const isClosed = closed.includes(section.key)
+				return (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityState={{ expanded: !isClosed }}
+						onPress={() => setClosed(keys => (isClosed ? keys.filter(key => key !== section.key) : [...keys, section.key]))}
+						style={style.head}
+					>
+						{section.icon}
+						<Design.Text variant="text-sm/semibold" color="text-muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+							{section.title}
+						</Design.Text>
+						<View style={isClosed && style.closedChevron}>
+							<Icon name="ChevronSmallDownIcon" fallback="⌄" />
+						</View>
+					</Pressable>
+				)
+			}
+			const cells = row.items.map(item => <Cell key={item.key} item={item} size={size} inspect={setInspected} />)
+			if (row.kind === 'row') return <View style={style.row}>{cells}</View>
+			return (
+				<View style={style.fresh}>
+					{cells}
+					<View style={style.tag}>
+						<Design.Text variant="text-xxs/bold" color="text-default" style={{ color: '#ffffff' }}>
+							✦ NEW
+						</Design.Text>
+					</View>
 				</View>
+			)
+		},
+		[sections, closed, size, style],
+	)
+
+	const layout = useCallback((_: unknown, index: number) => ({ length: rows[index].height, offset: rows[index].offset, index }), [rows])
+
+	if (!sections.length)
+		return (
+			<View style={[style.body, style.empty]}>
+				<Design.Text variant="text-sm/medium" color="text-muted">
+					Nothing found
+				</Design.Text>
 			</View>
 		)
-	}
 
 	return (
 		<>
@@ -469,11 +666,12 @@ function Grid({ sections, columns, size, rail }: { sections: Section[]; columns:
 					data={rows}
 					keyExtractor={row => row.key}
 					renderItem={render}
-					getItemLayout={(_, index) => ({ length: rows[index].height, offset: rows[index].offset, index })}
-					stickyHeaderIndices={rows.flatMap((row, index) => (row.kind === 'head' ? [index] : []))}
+					getItemLayout={layout}
+					stickyHeaderIndices={sticky}
 					keyboardShouldPersistTaps="handled"
-					initialNumToRender={12}
-					windowSize={7}
+					initialNumToRender={10}
+					maxToRenderPerBatch={8}
+					windowSize={5}
 					scrollEventThrottle={64}
 					onScroll={event => {
 						const y = event.nativeEvent.contentOffset.y + 1
@@ -485,183 +683,66 @@ function Grid({ sections, columns, size, rail }: { sections: Section[]; columns:
 					}}
 				/>
 			</View>
-			<Footer item={shownItem} />
+			<Footer item={inspected ?? sections[0].items[0] ?? sections[0].fresh?.[0]} />
 		</>
 	)
 }
 
-function Emojis({ channel, query, size }: { channel: Channel; query: string; size: number }) {
+const Emojis = memo(function Emojis({ channel, query, size }: { channel: Channel; query: string; size: number }) {
 	const style = styles()
-	const picker = load(EMOJI_PICKER)
-	const unicode = load(UNICODE)?.default
-	const url = load(EMOJI_UTILS)?.getEmojiUrl
-	const text = load(EMOJI_TEXT)?.default
-	const store = storeNamed('EmojiStore')
-	const categories: any[] = picker.useEmojiCategories(CHAT, channel) ?? []
-	const guildId = channel.guild_id ?? undefined
-	const guildName = (id?: string) => (id ? (GuildStore().getGuild(id) as { name?: string } | undefined)?.name : undefined)
-
-	const item = (emoji: Emoji, locked: boolean, popular?: boolean): Item => {
-		const source = url(emoji, 48)
-		return {
-			key: emoji.id ?? emoji.uniqueName ?? emoji.name,
-			image: typeof source === 'string' ? { uri: source } : source,
-			label: `:${emoji.uniqueName ?? emoji.name}:`,
-			from: guildName(emoji.guildId),
-			locked,
-			popular,
-			pick: () => send(channel.id, input => input.insertText(text(emoji), null, true)),
-		}
-	}
-
-	if (query) {
-		const found = store.searchWithoutFetchingLatest({ channel, query, count: 80, intention: CHAT })
+	const sections = useMemo((): Section[] => {
+		if (!query) return emojiSections(channel, style)
+		const found = storeNamed('EmojiStore').searchWithoutFetchingLatest({ channel, query, count: 80, intention: CHAT })
 		const items = [
-			...(found?.unlocked ?? []).map((emoji: Emoji) => item(emoji, false)),
-			...(found?.locked ?? []).map((emoji: Emoji) => item(emoji, true)),
+			...((found?.unlocked ?? []) as Emoji[]).map(emoji => emojiItem(emoji)),
+			...((found?.locked ?? []) as Emoji[]).map(emoji => emojiItem(emoji, true)),
 		]
-		return <Grid key="search" sections={[{ key: 'search', title: '', icon: null, items }]} columns={8} size={size} rail={false} />
-	}
+		return items.length ? [{ key: 'search', title: '', icon: null, items }] : []
+	}, [channel.id, query])
+	return <Grid key={query ? 'search' : 'all'} sections={sections} columns={8} size={size} rail={!query} />
+})
 
-	const sections: Section[] = []
-	for (const category of categories) {
-		const disabled: Set<unknown> | undefined = category.emojisDisabled
-		const hidden: Set<unknown> | undefined = category.emojisHidden
-		const locked = (emoji: Emoji) => !!category.isNitroLocked || !!disabled?.has(emoji.id) || !!disabled?.has(emoji)
-		const visible = (emoji: Emoji) => !hidden?.has(emoji.id)
-
-		if (category.type === 'TOP_GUILD_EMOJI') {
-			const fresh = new Set<string | undefined>(
-				(store.getDisambiguatedEmojiContext(guildId).getNewlyAddedEmojiForGuild(guildId) ?? []).map((emoji: Emoji) => emoji.id),
-			)
-			const emojis: Emoji[] = category.emojis ?? []
-			sections.push({
-				key: 'top',
-				title: picker.getStringForEmojiCategory(category.type, guildName(guildId)),
-				icon: <Icon name="TrophyIcon" fallback="★" />,
-				items: emojis.filter(emoji => !fresh.has(emoji.id)).map(emoji => item(emoji, locked(emoji), true)),
-				fresh: emojis.filter(emoji => fresh.has(emoji.id)).map(emoji => item(emoji, locked(emoji))),
-			})
-		} else if (category.type === 'RECENT' || category.type === 'FAVORITES') {
-			const recent = category.type === 'RECENT'
-			sections.push({
-				key: category.type,
-				title: picker.getStringForEmojiCategory(category.type),
-				icon: recent ? <Icon name="ClockIcon" fallback="◷" /> : <Icon name="StarIcon" fallback="☆" />,
-				items: (category.emojis ?? []).filter(visible).map((emoji: Emoji) => item(emoji, locked(emoji))),
-			})
-		} else if (category.type === 'GUILD' && category.guild) {
-			sections.push({
-				key: category.guild.id,
-				title: category.guild.name,
-				icon: guildIcon(category.guild.id, style),
-				items: (category.emojis ?? []).filter(visible).map((emoji: Emoji) => item(emoji, locked(emoji))),
-			})
-		} else if (category.type === 'UNICODE' && unicode) {
-			const items = (unicode.getByCategory(category.id) ?? []).map((emoji: Emoji) => item(emoji, false))
-			if (!items.length) continue
-			sections.push({
-				key: category.id,
-				title: picker.getStringForEmojiCategory(category.id),
-				icon: <Image source={items[0].image} style={{ width: 22, height: 22 }} />,
-				items,
-			})
-		}
-	}
-
-	return <Grid key="all" sections={sections.filter(section => section.items.length || section.fresh?.length)} columns={8} size={size} rail />
-}
-
-function Stickers({ channel, query, size }: { channel: Channel; query: string; size: number }) {
+const Stickers = memo(function Stickers({ channel, query, size }: { channel: Channel; query: string; size: number }) {
 	const style = styles()
-	const categories: any[] = load(STICKERS).useStickerCategories(channel) ?? []
-	const sendable = load(SENDABLE)?.isSendableSticker
-	const user = UserStore().getCurrentUser()
-
-	const item = (sticker: Sticker, nitroLocked: boolean): Item => ({
-		key: sticker.id,
-		image:
-			sticker.format_type === 3
-				? undefined
-				: { uri: `https://media.discordapp.net/stickers/${sticker.id}.${sticker.format_type === 4 ? 'gif' : 'png'}?size=160` },
-		label: sticker.name,
-		from: sticker.guild_id ? (GuildStore().getGuild(sticker.guild_id) as { name?: string } | undefined)?.name : undefined,
-		locked: nitroLocked || (sendable ? !sendable(sticker, user, channel) : false),
-		pick: () =>
-			send(channel.id, input => {
-				if (input.handleSelectSticker(sticker)) input.setText('')
-			}),
-	})
-
-	if (query) {
+	const all = useMemo(() => stickerSections(channel, style), [channel.id])
+	const sections = useMemo((): Section[] => {
+		if (!query) return all
 		const needle = query.toLowerCase()
 		const seen = new Set<string>()
-		const items = categories
-			.flatMap(category => (category.stickers ?? []).map((sticker: Sticker) => item(sticker, !!category.isNitroLocked)))
-			.filter(found => {
-				if (seen.has(found.key) || !found.label.toLowerCase().includes(needle)) return false
-				seen.add(found.key)
+		const items = all
+			.flatMap(section => section.items)
+			.filter(item => {
+				if (seen.has(item.key) || !item.label.toLowerCase().includes(needle)) return false
+				seen.add(item.key)
 				return true
 			})
-		return <Grid key="search" sections={[{ key: 'search', title: '', icon: null, items }]} columns={4} size={size} rail={false} />
-	}
+		return items.length ? [{ key: 'search', title: '', icon: null, items }] : []
+	}, [all, query])
+	return <Grid key={query ? 'search' : 'all'} sections={sections} columns={4} size={size} rail={!query} />
+})
 
-	const sections: Section[] = categories
-		.filter(category => category.stickers?.length)
-		.map(category => {
-			const items = category.stickers.map((sticker: Sticker) => item(sticker, !!category.isNitroLocked))
-			const guild = category.type === 'GUILD'
-			const title = category.type === 'FAVORITE' ? 'Favorites' : category.type === 'RECENT' ? 'Frequently used' : category.name ?? ''
-			const icon =
-				category.type === 'FAVORITE' ? (
-					<Icon name="StarIcon" fallback="☆" />
-				) : category.type === 'RECENT' ? (
-					<Icon name="ClockIcon" fallback="◷" />
-				) : guild ? (
-					guildIcon(category.id, style)
-				) : (
-					<Image source={items[0].image} style={{ width: 26, height: 26 }} />
-				)
-			return { key: `${category.type}:${category.id ?? title}`, title, icon, items }
-		})
-
-	return <Grid key="all" sections={sections} columns={4} size={size} rail />
-}
-
-function Gifs({ channelId, query, setQuery }: { channelId: string; query: string; setQuery(query: string): void }) {
+function Gifs({ query, setQuery }: { query: string; setQuery(query: string): void }) {
 	const style = styles()
-	const store = storeNamed('GIFPickerViewStore')
-	const actions = load(GIF_ACTIONS)
-	const [view, setView] = useState<GifView>('tiles')
-	const [title, setTitle] = useState('')
-	const [, update] = useReducer((count: number) => count + 1, 0)
-
-	useEffect(() => {
-		store?.addChangeListener(update)
-		if (!store?.getTrendingCategories()?.length) actions?.fetchTrending()
-		return () => store?.removeChangeListener(update)
-	}, [])
+	const [view, setView] = useState<{ title: string; key: string }>()
 
 	useEffect(() => {
 		if (!query) return
-		actions?.search(query)
-		setTitle(query)
-		setView('results')
+		const timer = setTimeout(() => {
+			const key = `search:${query}`
+			loadGifs(key, '/gifs/search', { q: query })
+			setView({ title: query, key })
+		}, 250)
+		return () => clearTimeout(timer)
 	}, [query])
 
-	const pick = (gif: Gif) => send(channelId, input => input.handleSelectGIF(gif))
-	const back = () => {
-		setQuery('')
-		setView('tiles')
-	}
 	const saved = storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest?.favoriteGifs?.gifs ?? {}
-	const favorites: (Gif & { order?: number })[] = Object.entries(saved as Record<string, any>)
-		.map(([url, gif]) => ({ url, src: gif.src, width: gif.width, height: gif.height, format: gif.format, order: gif.order }))
-		.sort((a, b) => (b.order ?? 0) - (a.order ?? 0))
+	const favorites: Gif[] = Object.entries(saved as Record<string, any>)
+		.sort(([, a], [, b]) => (b.order ?? 0) - (a.order ?? 0))
+		.map(([url, gif]) => ({ url, src: gif.src, width: gif.width, height: gif.height, format: gif.format }))
 
 	const tile = (key: string, label: string, src: string | undefined, onPress: () => void, star?: boolean) => (
 		<Pressable key={key} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [style.gif, pressed && { opacity: 0.8 }]}>
-			{src && <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+			{src && <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
 			<View style={[StyleSheet.absoluteFill, style.shade]} />
 			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
 				{star && <Icon name="StarIcon" fallback="★" />}
@@ -672,45 +753,45 @@ function Gifs({ channelId, query, setQuery }: { channelId: string; query: string
 		</Pressable>
 	)
 
-	const gifs = view === 'favorites' ? favorites : view === 'results' ? ((store?.getResultItems() ?? []) as Gif[]) : []
-	const tiles: Tile[] = store?.getTrendingCategories() ?? []
-	const trending = tiles.length > 1 && tiles[0].type !== tiles[1].type
-	const entries =
-		view === 'tiles'
-			? [
-					tile('favorites', 'Favorites', favorites[0] && still(favorites[0]), () => {
-						setTitle('Favorites')
-						setView('favorites')
-					}, true),
-					...tiles.map((found, index) =>
-						tile(`${found.name}:${index}`, found.name, still(found), () => {
-							if (trending && index === 0) {
-								setTitle(found.name)
-								actions?.fetchTrendingGIFs(50)
-								setView('results')
-							} else setQuery(found.name)
-						}),
-					),
-				]
-			: gifs.map((gif, index) => (
-					<Pressable
-						key={`${gif.url}:${index}`}
-						accessibilityRole="button"
-						accessibilityLabel="GIF"
-						onPress={() => pick(gif)}
-						style={({ pressed }) => [style.gif, pressed && { opacity: 0.8 }]}
-					>
-						<Image source={{ uri: still(gif) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-					</Pressable>
-				))
+	const shownGifs = view?.key === 'favorites' ? favorites : view ? gifs.get(view.key) ?? [] : []
+	const entries = view
+		? shownGifs.map((gif, index) => (
+				<Pressable
+					key={`${gif.url}:${index}`}
+					accessibilityRole="button"
+					accessibilityLabel="GIF"
+					onPress={() => send(input => input.handleSelectGIF(gif))}
+					style={({ pressed }) => [style.gif, pressed && { opacity: 0.8 }]}
+				>
+					<Image source={{ uri: still(gif) }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+				</Pressable>
+			))
+		: [
+				tile('favorites', 'Favorites', favorites[0] && still(favorites[0]), () => setView({ title: 'Favorites', key: 'favorites' }), true),
+				...(tiles ?? []).map((found, index) =>
+					tile(`${found.name}:${index}`, found.name, found.src, () => {
+						if (!found.trending) return setQuery(found.name)
+						loadGifs('trending', '/gifs/trending-gifs', {})
+						setView({ title: found.name, key: 'trending' })
+					}),
+				),
+			]
 
 	return (
 		<ScrollView contentContainerStyle={style.gifs} keyboardShouldPersistTaps="handled">
-			{view !== 'tiles' && (
-				<Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={style.back}>
+			{view && (
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Back"
+					onPress={() => {
+						setQuery('')
+						setView(undefined)
+					}}
+					style={style.back}
+				>
 					<Icon name="ArrowSmallLeftIcon" fallback="‹" />
 					<Design.Text variant="text-sm/semibold" color="text-default">
-						{title}
+						{view.title}
 					</Design.Text>
 				</Pressable>
 			)}
@@ -732,6 +813,8 @@ function Popup({ channelId, anchor }: Shown) {
 	const root = useRef<View>(null)
 	const [frame, setFrame] = useState<{ y: number; height: number }>()
 	const [top, setTop] = useState<number>()
+	const [keyboard, setKeyboard] = useState<number>()
+	const [waiting, setWaiting] = useState(() => Keyboard.isVisible())
 	const [tab, setTab] = useState<Tab>('emoji')
 	const [query, setQuery] = useState('')
 	const [focused, setFocused] = useState(false)
@@ -743,24 +826,45 @@ function Popup({ channelId, anchor }: Shown) {
 	}
 
 	useEffect(() => {
-		const opened = Keyboard.addListener('keyboardDidShow', measure)
-		const hidden = Keyboard.addListener('keyboardDidHide', measure)
+		let later: ReturnType<typeof setTimeout> | undefined
+		const settle = () => {
+			measure()
+			clearTimeout(later)
+			later = setTimeout(measure, 300)
+		}
+		const opened = Keyboard.addListener('keyboardDidShow', event => {
+			setKeyboard(event.endCoordinates.screenY)
+			settle()
+		})
+		const hidden = Keyboard.addListener('keyboardDidHide', () => {
+			setKeyboard(undefined)
+			setWaiting(false)
+			settle()
+		})
+		const fallback = setTimeout(() => setWaiting(false), 400)
 		const back = BackHandler.addEventListener('hardwareBackPress', () => {
 			close()
 			return true
 		})
-		Animated.spring(grow, { toValue: 1, useNativeDriver: true, speed: 40, bounciness: 0 }).start()
 		return () => {
+			clearTimeout(later)
+			clearTimeout(fallback)
 			opened.remove()
 			hidden.remove()
 			back.remove()
 		}
 	}, [])
 
+	const visible = !waiting && top !== undefined && !!frame
+	useEffect(() => {
+		if (visible) Animated.timing(grow, { toValue: 1, duration: 120, useNativeDriver: true }).start()
+	}, [visible])
+
 	if (!channel) return null
 
-	const height = top === undefined || !frame ? 0 : Math.max(Math.min(HEIGHT, top - Math.max(frame.y, insets.top) - GAP * 2), MIN_HEIGHT)
-	const width = window.width - GAP * 2
+	const edge = Math.min(top ?? 0, keyboard ?? Infinity)
+	const height = frame ? Math.max(Math.min(HEIGHT, edge - GAP * 2 - Math.max(frame.y, insets.top)), 0) : 0
+	const width = Math.min(window.width - GAP * 2, MAX_WIDTH)
 	const columns = tab === 'sticker' ? 4 : 8
 	const size = Math.floor((width - RAIL - PADDING) / columns)
 	const change = (next: Tab) => {
@@ -771,56 +875,59 @@ function Popup({ channelId, anchor }: Shown) {
 	return (
 		<View ref={root} onLayout={measure} style={StyleSheet.absoluteFill} pointerEvents="box-none">
 			<Pressable accessibilityLabel="Close picker" onPress={close} style={StyleSheet.absoluteFill} />
-			{top !== undefined && frame && <AnimatedView
-				style={[
-					style.panel,
-					{
-						bottom: frame.y + frame.height - top + GAP,
-						height,
-						opacity: grow,
-						transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
-					},
-				]}
-			>
-				<View style={style.tabs} accessibilityRole="tablist">
-					{TABS.map(([key, label]) => (
-						<Pressable
-							key={key}
-							accessibilityRole="tab"
-							accessibilityLabel={label}
-							accessibilityState={{ selected: tab === key }}
-							onPress={() => change(key)}
-							style={({ pressed }) => [style.tab, tab === key ? style.tabOn : pressed && style.pressed]}
-						>
-							<Design.Text variant="text-md/semibold" color={tab === key ? 'text-default' : 'text-muted'}>
-								{label}
-							</Design.Text>
-						</Pressable>
-					))}
-				</View>
-				<View style={style.searchRow}>
-					<View style={[style.search, focused && style.searchOn]}>
-						<Icon name="MagnifyingGlassIcon" fallback="⌕" />
-						<TextInput
-							value={query}
-							onChangeText={setQuery}
-							onFocus={() => setFocused(true)}
-							onBlur={() => setFocused(false)}
-							placeholder={HINTS[tab]}
-							placeholderTextColor={MUTED}
-							returnKeyType="search"
-							style={style.input}
-						/>
+			{visible && frame && (
+				<AnimatedView
+					style={[
+						style.panel,
+						{
+							bottom: frame.y + frame.height - edge + GAP,
+							width,
+							height,
+							opacity: grow,
+							transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
+						},
+					]}
+				>
+					<View style={style.tabs} accessibilityRole="tablist">
+						{TABS.map(([key, label]) => (
+							<Pressable
+								key={key}
+								accessibilityRole="tab"
+								accessibilityLabel={label}
+								accessibilityState={{ selected: tab === key }}
+								onPress={() => change(key)}
+								style={({ pressed }) => [style.tab, tab === key ? style.tabOn : pressed && style.pressed]}
+							>
+								<Design.Text variant="text-md/semibold" color={tab === key ? 'text-default' : 'text-muted'}>
+									{label}
+								</Design.Text>
+							</Pressable>
+						))}
 					</View>
-				</View>
-				{tab === 'gif' ? (
-					<Gifs channelId={channelId} query={query} setQuery={setQuery} />
-				) : tab === 'sticker' ? (
-					<Stickers channel={channel} query={query} size={size} />
-				) : (
-					<Emojis channel={channel} query={query} size={size} />
-				)}
-			</AnimatedView>}
+					<View style={style.searchRow}>
+						<View style={[style.search, focused && style.searchOn]}>
+							<Icon name="MagnifyingGlassIcon" fallback="⌕" />
+							<TextInput
+								value={query}
+								onChangeText={setQuery}
+								onFocus={() => setFocused(true)}
+								onBlur={() => setFocused(false)}
+								placeholder={HINTS[tab]}
+								placeholderTextColor={MUTED}
+								returnKeyType="search"
+								style={style.input}
+							/>
+						</View>
+					</View>
+					{tab === 'gif' ? (
+						<Gifs query={query} setQuery={setQuery} />
+					) : tab === 'sticker' ? (
+						<Stickers channel={channel} query={query} size={size} />
+					) : (
+						<Emojis channel={channel} query={query} size={size} />
+					)}
+				</AnimatedView>
+			)}
 		</View>
 	)
 }
@@ -905,6 +1012,11 @@ export default plugin({
 			close,
 			() => {
 				report = undefined
+				inputs = undefined
+				unicodeSections = undefined
+				tiles = undefined
+				gifs.clear()
+				icons.clear()
 			},
 		)
 	},
