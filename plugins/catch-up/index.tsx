@@ -18,6 +18,7 @@ import {
 	storeNamed,
 	UserStore,
 } from '../../shared/stores'
+import type { Channel } from '../../shared/stores'
 import { nameOf, textOf } from '../../shared/text'
 import { toast } from '../../shared/ui'
 import { addToYouBar, useBarHeight, useStores } from '../../shared/youbar'
@@ -26,7 +27,6 @@ import type { ComponentProps, ComponentType, ReactNode } from 'react'
 
 // Types
 interface Settings {
-	side: 'left' | 'right'
 	pings: boolean
 }
 
@@ -62,7 +62,7 @@ interface Session {
 }
 
 // Variables
-const defaults: Settings = { side: 'left', pings: true }
+const defaults: Settings = { pings: true }
 const STORES = ['ReadStateStore', 'UserGuildSettingsStore', 'PrivateChannelSortStore']
 const FETCH = 30
 const AROUND = 7
@@ -76,6 +76,8 @@ const GAP = 8
 const SEND = 2048
 const SEND_IN_THREAD = 274877906944
 const CALL = 3
+const DISCORD_EPOCH = 1420070400000
+const MAX_AGE = 14 * 24 * 60 * 60 * 1000
 const AnimatedView = Animated.View
 
 // Functions
@@ -106,10 +108,13 @@ function unreadChats(pings: boolean) {
 		if (dm) {
 			if (!mentions && !(state.hasUnread?.(channelId) && !settings?.isChannelMuted?.(null, channelId))) continue
 			const other = channel.type === DM ? (channel.recipients?.[0] ?? '') : ''
+			const user = UserStore().getUser(other) as { bot?: boolean; system?: boolean } | undefined
+			if (user?.bot || user?.system) continue
 			if (RelationshipStore().isBlocked(other) || (RelationshipStore() as any).isIgnored?.(other)) continue
 		} else if (!pings || !channel.guild_id || !mentions) continue
 
 		const last: string = state.lastMessageId?.(channelId) ?? (channel as any).lastMessageId ?? '0'
+		if (Date.now() - (Number(BigInt(last) >> BigInt(22)) + DISCORD_EPOCH) > MAX_AGE) continue
 		chats.push({ channelId, guildId: channel.guild_id, dm, last })
 	}
 
@@ -282,25 +287,31 @@ function jump(session: Session, chat: Chat) {
 }
 
 function describe(chat: Chat) {
-	const channel = ChannelStore().getChannel(chat.channelId)
+	const channel = ChannelStore().getChannel(chat.channelId) as (Channel & { icon?: string | null }) | undefined
 	if (chat.guildId) {
 		const guild = GuildStore().getGuild(chat.guildId) as any
+		const name: string = guild?.name ?? 'Server'
 		return {
 			title: `#${channel?.name ?? 'unknown'}`,
-			subtitle: (guild?.name ?? 'Server') as string,
+			subtitle: name,
 			icon: guild?.getIconURL?.(96) as string | undefined,
+			letters: name.split(/\s+/).map(word => word[0]).join('').slice(0, 3),
 		}
 	}
 
 	const recipients = channel?.recipients ?? []
 	const names = recipients.map(id => nameOf(id)).join(', ')
-	if (channel?.type === GROUP_DM) return { title: channel.name || names, subtitle: 'Group', icon: undefined }
-	const user = UserStore().getUser(recipients[0]!) as any
-	return {
-		title: names,
-		subtitle: 'Direct message',
-		icon: user?.getAvatarURL?.(undefined, 96) as string | undefined,
+	const avatar = (UserStore().getUser(recipients[0]!) as any)?.getAvatarURL?.(undefined, 96) as string | undefined
+	if (channel?.type === GROUP_DM) {
+		const title = channel.name || names
+		return {
+			title,
+			subtitle: 'Group',
+			icon: channel.icon ? `https://cdn.discordapp.com/channel-icons/${channel.id}/${channel.icon}.png?size=96` : avatar,
+			letters: title.slice(0, 2),
+		}
 	}
+	return { title: names, subtitle: 'Direct message', icon: avatar, letters: names.slice(0, 2) }
 }
 
 function canReply(chat: Chat) {
@@ -373,7 +384,7 @@ function Messages({ loaded, chat }: { loaded: Loaded; chat: Chat }) {
 function Card({ session, chat }: { session: Session; chat: Chat }) {
 	const { Card: Surface, Text, Button } = Design
 	const loaded = session.loaded.get(chat.channelId)
-	const { title, subtitle, icon } = describe(chat)
+	const { title, subtitle, icon, letters } = describe(chat)
 	const pan = useRef(
 		PanResponder.create({
 			onMoveShouldSetPanResponderCapture: (_, gesture) =>
@@ -420,7 +431,7 @@ function Card({ session, chat }: { session: Session; chat: Chat }) {
 							style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#4e5058' }}
 						>
 							<Text variant="text-md/semibold" style={{ color: '#ffffff' }}>
-								{title.replace(/^#/, '').slice(0, 2)}
+								{letters}
 							</Text>
 						</View>
 					)}
@@ -592,7 +603,7 @@ function Floating({ storage }: { storage: JsonStorage<Settings> }) {
 	storage.use()
 	useStores(STORES)
 	const height = useBarHeight()
-	const { side, pings } = read(storage, defaults)
+	const { pings } = read(storage, defaults)
 	const count = unreadChats(pings).length
 	if (!count) return null
 
@@ -600,33 +611,32 @@ function Floating({ storage }: { storage: JsonStorage<Settings> }) {
 	const label = `Catch Up, ${count} unread`
 
 	return (
-		<View
-			pointerEvents="box-none"
-			style={{ position: 'absolute', [side === 'right' ? 'right' : 'left']: 12, bottom: height + GAP }}
-		>
-			{Icon ? (
-				<IconButton size="lg" variant="secondary" icon={<Icon size="md" />} accessibilityLabel={label} onPress={() => open(pings)} />
-			) : (
-				<Button size="lg" variant="secondary" text="Catch Up" accessibilityLabel={label} onPress={() => open(pings)} />
-			)}
-			<View
-				pointerEvents="none"
-				style={{
-					position: 'absolute',
-					top: -4,
-					right: -4,
-					minWidth: 20,
-					height: 20,
-					borderRadius: 10,
-					paddingHorizontal: 4,
-					alignItems: 'center',
-					justifyContent: 'center',
-					backgroundColor: '#da373c',
-				}}
-			>
-				<Text variant="text-xs/bold" style={{ color: '#ffffff' }}>
-					{count > 99 ? '99+' : count}
-				</Text>
+		<View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: height + GAP, alignItems: 'center' }}>
+			<View>
+				{Icon ? (
+					<IconButton size="lg" variant="secondary" icon={<Icon size="md" />} accessibilityLabel={label} onPress={() => open(pings)} />
+				) : (
+					<Button size="lg" variant="secondary" text="Catch Up" accessibilityLabel={label} onPress={() => open(pings)} />
+				)}
+				<View
+					pointerEvents="none"
+					style={{
+						position: 'absolute',
+						top: -4,
+						right: -4,
+						minWidth: 20,
+						height: 20,
+						borderRadius: 10,
+						paddingHorizontal: 4,
+						alignItems: 'center',
+						justifyContent: 'center',
+						backgroundColor: '#da373c',
+					}}
+				>
+					<Text variant="text-xs/bold" style={{ color: '#ffffff' }}>
+						{count > 99 ? '99+' : count}
+					</Text>
+				</View>
 			</View>
 		</View>
 	)
@@ -643,18 +653,9 @@ export default plugin<{ jsonStorage: Settings }>({
 		[
 			{
 				type: 'note',
-				text: 'A button shows above the bottom bar when something is unread. Tap it, then swipe a chat right to mark it read or left to keep it unread.',
+				text: 'A button shows above the bottom bar when something from the last two weeks is unread. Tap it, then swipe a chat right to mark it read or left to keep it unread.',
 			},
 			{ type: 'switch', key: 'pings', label: 'Include server pings' },
-			{
-				type: 'choice',
-				key: 'side',
-				label: 'Button side',
-				options: [
-					{ label: 'Left', value: 'left' },
-					{ label: 'Right', value: 'right' },
-				],
-			},
 		],
 		({ values }) => {
 			const { Button } = Design

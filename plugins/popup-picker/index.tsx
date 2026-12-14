@@ -80,6 +80,15 @@ interface Gif {
 	format?: number
 }
 
+interface Card {
+	key: string
+	label: string
+	src?: string
+	tile?: boolean
+	star?: boolean
+	press(): void
+}
+
 interface Tile {
 	name: string
 	src: string
@@ -247,10 +256,8 @@ function chunk<T>(list: T[], size: number) {
 	return rows
 }
 
-function still(gif: { src: string; gifSrc?: string }) {
-	const src = gif.gifSrc ?? gif.src
-	return /\.(mp4|webm)(\?|$)/.test(src) ? src.replace('AAAPo/', 'AAAAC/').replace(/\.(mp4|webm)/, '.gif') : src
-}
+const preview = (src: string) =>
+	/\.(mp4|webm)(\?|$)/.test(src) ? src.replace('AAAPo/', 'AAAAM/').replace(/\.(mp4|webm)/, '.gif') : src
 
 const guildName = (guildId?: string | null) =>
 	guildId ? (GuildStore().getGuild(guildId) as { name?: string } | undefined)?.name : undefined
@@ -436,7 +443,7 @@ function styles() {
 		searchOn: { borderColor: color('TEXT_BRAND', '#5865f2') },
 		input: { flex: 1, padding: 0, fontSize: 15, color: color('TEXT_DEFAULT', '#f2f3f5') },
 		body: { flex: 1, flexDirection: 'row' },
-		rail: { width: RAIL, backgroundColor: color('BACKGROUND_BASE_LOWER', '#202125') },
+		rail: { width: RAIL, flexGrow: 0, flexShrink: 0, backgroundColor: color('BACKGROUND_BASE_LOWER', '#202125') },
 		railList: { alignItems: 'center', gap: 4, paddingVertical: 8 },
 		railItem: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 		railOn: { backgroundColor: color('BACKGROUND_MOD_STRONG', '#3c3d44') },
@@ -492,9 +499,9 @@ function styles() {
 		names: { flex: 1 },
 		popular: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: POPULAR },
 		gifs: { padding: 12, gap: 8 },
-		gifRow: { flexDirection: 'row', gap: 8 },
+		gifRow: { gap: 8 },
+		tileName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 		gif: {
-			flex: 1,
 			height: GIF_HEIGHT,
 			borderRadius: 8,
 			overflow: 'hidden',
@@ -721,7 +728,30 @@ const Stickers = memo(function Stickers({ channel, query, size }: { channel: Cha
 	return <Grid key={query ? 'search' : 'all'} sections={sections} columns={4} size={size} rail={!query} />
 })
 
-function Gifs({ query, setQuery }: { query: string; setQuery(query: string): void }) {
+const GifCard = memo(function GifCard({ card, width }: { card: Card; width: number }) {
+	const style = styles()
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={card.label}
+			onPress={card.press}
+			style={({ pressed }) => [style.gif, { width }, pressed && { opacity: 0.8 }]}
+		>
+			{card.src && <Image source={{ uri: card.src }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
+			{card.tile && <View style={[StyleSheet.absoluteFill, style.shade]} />}
+			{card.tile && (
+				<View style={style.tileName}>
+					{card.star && <Icon name="StarIcon" fallback="★" />}
+					<Design.Text variant="text-md/bold" color="text-default" style={{ color: '#ffffff' }}>
+						{card.label}
+					</Design.Text>
+				</View>
+			)}
+		</Pressable>
+	)
+})
+
+const Gifs = memo(function Gifs({ query, setQuery, width }: { query: string; setQuery(query: string): void; width: number }) {
 	const style = styles()
 	const [view, setView] = useState<{ title: string; key: string }>()
 
@@ -735,75 +765,77 @@ function Gifs({ query, setQuery }: { query: string; setQuery(query: string): voi
 		return () => clearTimeout(timer)
 	}, [query])
 
-	const saved = storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest?.favoriteGifs?.gifs ?? {}
-	const favorites: Gif[] = Object.entries(saved as Record<string, any>)
-		.sort(([, a], [, b]) => (b.order ?? 0) - (a.order ?? 0))
-		.map(([url, gif]) => ({ url, src: gif.src, width: gif.width, height: gif.height, format: gif.format }))
+	const saved = storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest?.favoriteGifs?.gifs
+	const results = view && view.key !== 'favorites' ? gifs.get(view.key) : undefined
 
-	const tile = (key: string, label: string, src: string | undefined, onPress: () => void, star?: boolean) => (
-		<Pressable key={key} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [style.gif, pressed && { opacity: 0.8 }]}>
-			{src && <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
-			<View style={[StyleSheet.absoluteFill, style.shade]} />
-			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-				{star && <Icon name="StarIcon" fallback="★" />}
-				<Design.Text variant="text-md/bold" color="text-default" style={{ color: '#ffffff' }}>
-					{label}
-				</Design.Text>
-			</View>
-		</Pressable>
-	)
-
-	const shownGifs = view?.key === 'favorites' ? favorites : view ? gifs.get(view.key) ?? [] : []
-	const entries = view
-		? shownGifs.map((gif, index) => (
-				<Pressable
-					key={`${gif.url}:${index}`}
-					accessibilityRole="button"
-					accessibilityLabel="GIF"
-					onPress={() => send(input => input.handleSelectGIF(gif))}
-					style={({ pressed }) => [style.gif, pressed && { opacity: 0.8 }]}
-				>
-					<Image source={{ uri: still(gif) }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
-				</Pressable>
-			))
-		: [
-				tile('favorites', 'Favorites', favorites[0] && still(favorites[0]), () => setView({ title: 'Favorites', key: 'favorites' }), true),
-				...(tiles ?? []).map((found, index) =>
-					tile(`${found.name}:${index}`, found.name, found.src, () => {
-						if (!found.trending) return setQuery(found.name)
-						loadGifs('trending', '/gifs/trending-gifs', {})
-						setView({ title: found.name, key: 'trending' })
-					}),
-				),
-			]
+	const cards = useMemo((): Card[] => {
+		const favorites: Gif[] = Object.entries((saved ?? {}) as Record<string, any>)
+			.sort(([, a], [, b]) => (b.order ?? 0) - (a.order ?? 0))
+			.map(([url, gif]) => ({ url, src: gif.src, width: gif.width, height: gif.height, format: gif.format }))
+		if (view)
+			return (view.key === 'favorites' ? favorites : results ?? []).map((gif, index) => ({
+				key: `${gif.url}:${index}`,
+				label: 'GIF',
+				src: preview(gif.src),
+				press: () => send(input => input.handleSelectGIF(gif)),
+			}))
+		return [
+			{
+				key: 'favorites',
+				label: 'Favorites',
+				src: favorites[0] && preview(favorites[0].src),
+				tile: true,
+				star: true,
+				press: () => setView({ title: 'Favorites', key: 'favorites' }),
+			},
+			...(tiles ?? []).map((found, index) => ({
+				key: `${found.name}:${index}`,
+				label: found.name,
+				src: found.src,
+				tile: true,
+				press: () => {
+					if (!found.trending) return setQuery(found.name)
+					loadGifs('trending', '/gifs/trending-gifs', {})
+					setView({ title: found.name, key: 'trending' })
+				},
+			})),
+		]
+	}, [view, saved, results, tiles])
 
 	return (
-		<ScrollView contentContainerStyle={style.gifs} keyboardShouldPersistTaps="handled">
-			{view && (
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Back"
-					onPress={() => {
-						setQuery('')
-						setView(undefined)
-					}}
-					style={style.back}
-				>
-					<Icon name="ArrowSmallLeftIcon" fallback="‹" />
-					<Design.Text variant="text-sm/semibold" color="text-default">
-						{view.title}
-					</Design.Text>
-				</Pressable>
-			)}
-			{chunk(entries, 2).map((pair, index) => (
-				<View key={index} style={style.gifRow}>
-					{pair}
-					{pair.length === 1 && <View style={{ flex: 1 }} />}
-				</View>
-			))}
-		</ScrollView>
+		<FlatList
+			data={cards}
+			numColumns={2}
+			keyExtractor={card => card.key}
+			renderItem={({ item }) => <GifCard card={item} width={width} />}
+			columnWrapperStyle={style.gifRow}
+			contentContainerStyle={style.gifs}
+			ListHeaderComponent={
+				view && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Back"
+						onPress={() => {
+							setQuery('')
+							setView(undefined)
+						}}
+						style={style.back}
+					>
+						<Icon name="ArrowSmallLeftIcon" fallback="‹" />
+						<Design.Text variant="text-sm/semibold" color="text-default">
+							{view.title}
+						</Design.Text>
+					</Pressable>
+				)
+			}
+			keyboardShouldPersistTaps="handled"
+			initialNumToRender={6}
+			maxToRenderPerBatch={4}
+			windowSize={3}
+			removeClippedSubviews
+		/>
 	)
-}
+})
 
 function Popup({ channelId, anchor }: Shown) {
 	const style = styles()
@@ -920,7 +952,7 @@ function Popup({ channelId, anchor }: Shown) {
 						</View>
 					</View>
 					{tab === 'gif' ? (
-						<Gifs query={query} setQuery={setQuery} />
+						<Gifs query={query} setQuery={setQuery} width={Math.floor((width - 2 - 24 - 8) / 2)} />
 					) : tab === 'sticker' ? (
 						<Stickers channel={channel} query={query} size={size} />
 					) : (

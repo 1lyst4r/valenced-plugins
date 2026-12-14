@@ -656,13 +656,16 @@ const tests = {
 		tree = popup()
 		press(tree, 'GIFs')
 		const gifTab = () => mount(find(popup(), node => node.props.setQuery))
+		const cards = view => {
+			const list = find(view, node => node.type === 'FlatList')
+			return list.props.data.map(card => t.inner(list.props.renderItem({ item: card })))
+		}
+		const card = (view, name) => cards(view).find(node => node.props.accessibilityLabel === name)
 		let gifView = gifTab()
-		let view = gifView()
-		assert.ok(find(view, node => node.props.accessibilityLabel === 'cats'))
-		press(view, 'Favorites')
-		view = gifView()
-		const still = find(view, node => node.props.accessibilityLabel === 'GIF')
-		assert.equal(find(still, node => node.type === 'Image').props.source.uri, 'https://media.tenor.com/xAAAAC/a.gif')
+		assert.ok(card(gifView(), 'cats'))
+		card(gifView(), 'Favorites').props.onPress()
+		const still = card(gifView(), 'GIF')
+		assert.equal(find(still, node => node.type === 'Image').props.source.uri, 'https://media.tenor.com/xAAAAM/a.gif')
 		still.props.onPress()
 		assert.equal(t.log.inserted.at(-1).url, 'https://tenor.com/a')
 
@@ -670,9 +673,11 @@ const tests = {
 		tree = popup()
 		press(tree, 'GIFs')
 		gifView = gifTab()
-		press(gifView(), 'Trending GIFs')
+		card(gifView(), 'Trending GIFs').props.onPress()
 		await t.settle()
-		press(gifView(), 'GIF')
+		const trending = card(gifView(), 'GIF')
+		assert.equal(find(trending, node => node.type === 'Image').props.source.uri, 'c.webp')
+		trending.props.onPress()
 		assert.equal(t.log.inserted.at(-1).gifSrc, 'c.gif')
 
 		smiley.props.onPress()
@@ -783,40 +788,46 @@ const tests = {
 		assert.equal(picker.useEmojiCategories(), picker.useEmojiCategories())
 	},
 	async 'catch-up'(t) {
+		const base = BigInt(Date.now() - 1420070400000) << 22n
+		const at = n => String(base + BigInt(n))
 		const DM = '200000000000000002'
 		const MUTED = '200000000000000003'
-		const unread = new Set([DM, MUTED])
+		const BOT = '200000000000000004'
+		const OLD = '200000000000000005'
+		const unread = new Set([DM, MUTED, BOT, OLD])
 		const mentions = { [t.ids.CHANNEL]: 2 }
 		t.channels[DM] = { id: DM, type: 1, recipients: [t.ids.FRIEND] }
 		t.channels[MUTED] = { id: MUTED, type: 3, recipients: [t.ids.FRIEND] }
-		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => [MUTED, DM] }
+		t.channels[BOT] = { id: BOT, type: 1, recipients: ['100000000000000009'] }
+		t.channels[OLD] = { id: OLD, type: 1, recipients: [t.ids.FRIEND] }
+		t.users['100000000000000009'] = { id: '100000000000000009', username: 'counter', discriminator: '0', bot: true }
+		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => [MUTED, DM, BOT, OLD] }
 		t.stores.UserGuildSettingsStore.isChannelMuted = (_, id) => id === MUTED
 		t.stores.ReadStateStore = {
 			hasUnread: id => unread.has(id),
 			getMentionCount: id => mentions[id] ?? 0,
 			getMentionChannelIds: () => Object.keys(mentions),
-			ackMessageId: id => (id === DM ? '500' : '700'),
-			lastMessageId: id => (id === DM ? '503' : '705'),
+			ackMessageId: id => (id === DM ? at(500) : at(700)),
+			lastMessageId: id => (id === OLD ? '503' : id === DM ? at(503) : at(705)),
 		}
 		const message = (id, content) => ({ id, content, author: { id: t.ids.FRIEND }, attachments: [] })
 		let offline = false
 		t.modules.HTTP.HTTP.get = async request => {
 			t.log.requests.push({ method: 'get', ...request })
 			if (offline) throw new Error('offline')
-			if (request.url === '/users/@me/mentions') return { body: [{ id: '702', channel_id: t.ids.CHANNEL }] }
-			if (request.url === `/channels/${DM}/messages`) return { body: ['503', '499', '501', '502'].map(id => message(id, `dm ${id}`)) }
-			return { body: [message('702', `hey <@${t.ids.ME}>`), message('701', 'earlier')] }
+			if (request.url === '/users/@me/mentions') return { body: [{ id: at(702), channel_id: t.ids.CHANNEL }] }
+			if (request.url === `/channels/${DM}/messages`) return { body: [at(503), at(499), at(501), at(502)].map(id => message(id, `dm ${id}`)) }
+			return { body: [message(at(702), `hey <@${t.ids.ME}>`), message(at(701), 'earlier')] }
 		}
 		const replies = []
 		t.modules.messageActions.sendMessage = (channelId, body, _, options) => replies.push({ channelId, content: body.content, options })
 
 		const overlay = t.youBar.type({}).props.children[1]
-		const button = () => t.inner(overlay).props.children[0]
+		const button = () => t.inner(overlay).props.children.props.children[0]
 		assert.equal(button().props.accessibilityLabel, 'Catch Up, 2 unread')
-		assert.equal(t.inner(overlay).props.style.left, 12)
-		t.set({ pings: false, side: 'right' })
+		assert.equal(t.inner(overlay).props.style.alignItems, 'center')
+		t.set({ pings: false })
 		assert.equal(button().props.accessibilityLabel, 'Catch Up, 1 unread')
-		assert.equal(t.inner(overlay).props.style.right, 12)
 		t.set({ pings: true })
 		button().props.onPress()
 
@@ -837,8 +848,8 @@ const tests = {
 		press('Mark read')
 		await t.settle()
 		assert.equal(session.at, 0)
-		assert.deepEqual(Array.from(session.loaded.get(DM).messages, item => item.id), ['501', '502', '503'])
-		assert.equal(session.loaded.get(t.ids.CHANNEL).ping, '702')
+		assert.deepEqual(Array.from(session.loaded.get(DM).messages, item => item.id), [at(501), at(502), at(503)])
+		assert.equal(session.loaded.get(t.ids.CHANNEL).ping, at(702))
 		render(view())
 
 		press('Mark read')
@@ -864,10 +875,10 @@ const tests = {
 		press('Send')
 		await t.settle()
 		assert.equal(replies[0].content, 'on my way')
-		assert.equal(replies[0].options.messageReference.message_id, '702')
+		assert.equal(replies[0].options.messageReference.message_id, at(702))
 		assert.deepEqual(
 			Array.from(t.log.dispatched, event => `${event.type} ${event.channels[0].channelId} ${event.channels[0].messageId}`),
-			[`BULK_ACK ${DM} 503`, `BULK_ACK ${t.ids.CHANNEL} 705`],
+			[`BULK_ACK ${DM} ${at(503)}`, `BULK_ACK ${t.ids.CHANNEL} ${at(705)}`],
 		)
 		assert.ok(find(view(), node => node.props.children === 'All caught up'))
 		assert.ok(find(view(), node => node.props.children === '1 marked read · 1 replied'))

@@ -4,7 +4,7 @@
 	"name": "Catch Up",
 	"description": "Tap the floating button to swipe through unread DMs and pings and reply without opening them.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
