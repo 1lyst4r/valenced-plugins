@@ -1,19 +1,16 @@
 // Imports
 import { Design } from '@valenced/discord/design'
-import { Stores } from '@valenced/discord/flux'
-import { getModules } from '@valenced/modules/finders'
-import { createFilterGenerator } from '@valenced/modules/finders/filters'
-import { after } from '@valenced/patcher'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { cloneElement, isValidElement, useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native'
 import { addChannelActions } from '../../shared/channelsheet'
 import { addGuildMenuItem } from '../../shared/guildmenu'
 import { findByProps, openChannel } from '../../shared/modules'
 import { read, settingsPage, write } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
-import { ChannelStore, channelName, GuildStore, UserStore } from '../../shared/stores'
+import { ChannelStore, channelName, GuildStore, storeNamed, UserStore } from '../../shared/stores'
 import { alert, toast } from '../../shared/ui'
+import { addToYouBar, useBarHeight, useStores } from '../../shared/youbar'
 import type { JsonStorage } from '@valenced/json-storage'
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
 
@@ -27,10 +24,6 @@ interface Settings {
 
 type Storage = JsonStorage<Settings>
 
-interface BarHeight {
-	useYouBarTotalHeight(extra?: number): number
-}
-
 // Variables
 const defaults: Settings = { shortcuts: [], collapsed: false, size: 'medium', side: 'right' }
 const SERVER = 'guild:'
@@ -43,14 +36,8 @@ const GAP = 8
 const VISIBLE = 4
 const EDGE = 4
 const UNREAD_STORES = ['ReadStateStore', 'GuildReadStateStore', 'UserGuildSettingsStore']
-let barHeight: BarHeight | null | undefined
 
 // Functions
-function useBarHeight() {
-	if (barHeight === undefined) barHeight = findByProps<BarHeight>('useYouBarTotalHeight') ?? null
-	return barHeight ? barHeight.useYouBarTotalHeight() : 96
-}
-
 const serverOf = (id: string) => (id.startsWith(SERVER) ? id.slice(SERVER.length) : undefined)
 
 function exists(id: string) {
@@ -110,8 +97,6 @@ function edit(storage: Storage, id: string, name: string) {
 	])
 }
 
-const storeNamed = (name: string) => (Stores as unknown as Record<string, any>)[name]
-
 function unreadOf(id: string) {
 	const guildId = serverOf(id)
 	const key = guildId ?? id
@@ -124,18 +109,6 @@ function unreadOf(id: string) {
 		mentions: (state?.getMentionCount?.(key) ?? 0) as number,
 		unread: !muted && !!state?.hasUnread?.(key),
 	}
-}
-
-function useUnread() {
-	const [, setTick] = useState(0)
-	useEffect(() => {
-		const update = () => setTick(tick => tick + 1)
-		const stores = UNREAD_STORES.map(storeNamed).filter(store => store?.addChangeListener)
-		for (const store of stores) store.addChangeListener(update)
-		return () => {
-			for (const store of stores) store.removeChangeListener(update)
-		}
-	}, [])
 }
 
 function Badge({ mentions, unread }: { mentions: number; unread: boolean }) {
@@ -213,7 +186,7 @@ function Shortcuts({ storage }: { storage: Storage }) {
 		Omit<ComponentProps<typeof Design.IconButton>, 'icon'> & { icon: ReactNode }
 	>
 	storage.use()
-	useUnread()
+	useStores(UNREAD_STORES)
 	const height = useBarHeight()
 	const list = useRef<ScrollView>(null)
 	const settings = read(storage, defaults)
@@ -256,11 +229,6 @@ function Shortcuts({ storage }: { storage: Storage }) {
 	)
 }
 
-function withShortcuts(tree: unknown, storage: Storage) {
-	if (!isValidElement<{ children?: ReactNode }>(tree)) return tree
-	return cloneElement(tree, {}, tree.props.children, <Shortcuts key="shortcuts" storage={storage} />)
-}
-
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
@@ -272,16 +240,8 @@ export default plugin<{ jsonStorage: Settings }>({
 			icon: 'PinIcon',
 			onPress: () => toggleShortcut(jsonStorage, channelId),
 		})
-		const memoNamed = createFilterGenerator(
-			([name]: [string], _id: unknown, exports: any) =>
-				typeof exports?.type === 'function' && (exports.type.displayName ?? exports.type.name) === name,
-			([name]: [string]) => `1lyst4r.chatShortcuts.memo:${name}`,
-		)
-
 		cleanup(
-			getModules(memoNamed('YouBarThemed'), (bar: any) => {
-				cleanup(after(bar, 'type', (tree: unknown) => withShortcuts(tree, jsonStorage)) as () => void)
-			}),
+			addToYouBar('chat-shortcuts', <Shortcuts key="shortcuts" storage={jsonStorage} />),
 			addGuildMenuItem('server-shortcut', guildId => {
 				const exists = read(jsonStorage, defaults).shortcuts.includes(SERVER + guildId)
 				return {

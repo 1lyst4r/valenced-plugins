@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.multi-copy",
 	"name": "Multi Copy",
-	"description": "Hold a message and tap Multi Copy to tick several messages and copy them as clean text.",
+	"description": "Hold a message and tap Multi Copy to tick several messages, then copy or forward them.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

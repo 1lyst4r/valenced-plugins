@@ -8,7 +8,7 @@ const CHANNEL = '200000000000000001'
 const GUILD = '300000000000000001'
 
 function load(name) {
-	const log = { errors: [], toasts: [], alerts: [], requests: [], fetches: [], dispatched: [], sent: [], local: [], copied: [], inserted: [], profiles: [], shared: [], loaded: [] }
+	const log = { errors: [], toasts: [], alerts: [], requests: [], fetches: [], dispatched: [], sent: [], local: [], copied: [], inserted: [], profiles: [], shared: [], loaded: [], sheets: [] }
 	const timers = []
 	const handlers = {}
 	const anyHandlers = []
@@ -31,6 +31,22 @@ function load(name) {
 		removeChangeListener() {},
 	}
 	const unpatched = []
+	const effects = []
+	const intervals = []
+	const appState = []
+	const pushed = []
+	class MessagesHandlers {
+		constructor() {
+			this.taps = []
+			this.handleTapMessage = event => this.taps.push(event.nativeEvent.messageId)
+		}
+		get params() {
+			return {}
+		}
+	}
+	const boxed = { text: '', getText: () => boxed.text, clearText: () => (boxed.text = ''), insertText: text => (boxed.text += text) }
+	const chatInput = { type: () => jsx('Input', { children: jsx('Accessory', { chatInputRef: { current: boxed } }) }) }
+	let voice = null
 
 	const patch = kind => (parent, key, hook) => {
 		const original = parent[key]
@@ -60,6 +76,7 @@ function load(name) {
 		UserStore: { getUser: id => users[id], getCurrentUser: () => users[ME] },
 		ChannelStore: { getChannel: id => channels[id] },
 		MediaEngineStore: media,
+		SelectedVoiceChannelStore: { getVoiceChannelId: () => voice },
 		GuildStore: { getGuild: id => (id === GUILD ? guild : undefined), getGuilds: () => ({ [GUILD]: guild }) },
 		MessageStore: { getMessage: (_, id) => messages[id] },
 		SelectedChannelStore: { getChannelId: () => 'other' },
@@ -108,6 +125,7 @@ function load(name) {
 			default: { type: () => jsx('Right', { children: jsx('Row', { children: [jsx('Emoji', {})] }) }) },
 		},
 		'modules/chat_input/native/action_buttons/ChatInputActionButton.tsx': { default: 'ActionButton' },
+		'modules/messages/native/MessagesHandlers.tsx': { MessagesHandlers },
 		'modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx': { default: guildId => [{ label: 'Mark As Read', guildId }] },
 		'modules/guilds_bar/native/GuildsBarGuildMenu.tsx': {},
 		'modules/toast/native/AppToastContainer.tsx': { default: () => jsx('Toasts', {}) },
@@ -135,6 +153,14 @@ function load(name) {
 		toggleSelfMute: { toggleSelfMute: () => (media.muted = !media.muted) },
 		useYouBarTotalHeight: { useYouBarTotalHeight: () => 80 },
 		transitionToGuild: { transitionToGuild: guildId => log.requests.push({ method: 'guild', guildId }) },
+		pushModal: { pushModal: options => pushed.push(options), popModal: key => log.requests.push({ method: 'pop', key }) },
+		selectVoiceChannel: {
+			selectVoiceChannel: channelId => {
+				voice = channelId
+				log.requests.push({ method: 'voice', channelId })
+			},
+		},
+		parse: { parse: text => text },
 		canUserUse: { CLIENT_THEMES: 'themes', canUserUse: () => false },
 		updateBackgroundGradientPreset: { updateBackgroundGradientPreset() {}, updateMobilePendingThemeIndex() {} },
 		messageActions: {
@@ -182,6 +208,7 @@ function load(name) {
 		if (filter.name === 'QuestContextMenu') return {}
 		if (filter.name === 'ThemedRolePill') return rolePill
 		if (filter.name === 'RowManager') return rowManager
+		if (filter.name === 'ChatInput') return chatInput
 		if (filter.name === 'YouBarThemed') return youBar
 		return byProp[filter.props[0]] ?? modules[filter.props[0]]
 	}
@@ -206,7 +233,10 @@ function load(name) {
 		react: {
 			React: {
 				useState: initial => [initial, () => {}],
-				useEffect: effect => effect(),
+				useEffect: effect => {
+					const undo = effect()
+					if (typeof undo === 'function') effects.push(undo)
+				},
 				useRef: initial => ({ current: initial }),
 				useReducer: () => [0, () => {}],
 				createElement: (type, props) => jsx(type, props),
@@ -222,6 +252,16 @@ function load(name) {
 				View: 'View',
 				Image: 'Image',
 				Pressable: 'Pressable',
+				ActivityIndicator: 'ActivityIndicator',
+				TextInput: 'TextInput',
+				KeyboardAvoidingView: 'KeyboardAvoidingView',
+				BackHandler: { addEventListener: () => ({ remove() {} }) },
+				AppState: {
+					addEventListener: (_, listener) => {
+						appState.push(listener)
+						return { remove() {} }
+					},
+				},
 				Animated: {
 					Value: class {
 						constructor(value) {
@@ -247,12 +287,16 @@ function load(name) {
 				Easing: { linear: value => value },
 				Vibration: { vibrate: () => (vibrations += 1) },
 				Linking: { openURL() {} },
+				processColor: color => color,
 				Share: { share: value => log.shared.push(value) },
 			},
 			ReactJSXRuntime: { jsx, jsxs: jsx, Fragment: 'Fragment' },
 		},
 		components: { Page: { default: 'Page' } },
-		externals: { ReactNativeClipboard: { Clipboard: { setString: text => log.copied.push(text) } } },
+		externals: {
+			ReactNativeClipboard: { Clipboard: { setString: text => log.copied.push(text) } },
+			ReactNativeSafeAreaContext: { ReactNativeSafeAreaContext: { useSafeAreaInsets: () => ({ top: 24, bottom: 16 }) } },
+		},
 		discord: {
 			design: { Design },
 			utils: {
@@ -269,10 +313,13 @@ function load(name) {
 			},
 			actions: {
 				ToastActionCreators: { open: (_, options) => log.toasts.push(options.text) },
-				ActionSheetActionCreators: { hideActionSheet() {} },
+				ActionSheetActionCreators: { hideActionSheet() {}, openLazy: (sheet, key, props) => log.sheets.push({ sheet, key, props }) },
 				AlertActionCreators: { openAlert: (key, element, onDismiss) => log.alerts.push({ key, onDismiss, ...element.props }), dismissAlert() {} },
 			},
-			common: { flux: { Dispatcher: { dispatch: payload => log.dispatched.push(payload) } } },
+			common: {
+				flux: { Dispatcher: { dispatch: payload => log.dispatched.push(payload) } },
+				tokens: { Tokens: { default: { colors: {} } } },
+			},
 			flux: {
 				Stores,
 				getStore: (storeName, callback) => {
@@ -334,6 +381,8 @@ function load(name) {
 		console: { log() {}, warn: text => log.errors.push(text) },
 		setTimeout: callback => timers.push(callback),
 		clearTimeout() {},
+		setInterval: callback => intervals.push(callback),
+		clearInterval() {},
 		btoa,
 		fetch: async url => {
 			log.fetches.push(url)
@@ -433,6 +482,14 @@ function load(name) {
 			for (const cleanup of cleanups) cleanup()
 		},
 		ids: { ME, FRIEND, CHANNEL, GUILD },
+		effects,
+		pushed,
+		boxed,
+		chatInput,
+		MessagesHandlers,
+		joinVoice: channelId => (voice = channelId),
+		voiceChannel: () => voice,
+		clock: now => (vm.runInContext('Date', context).now = now),
 	}
 }
 
@@ -546,6 +603,117 @@ const tests = {
 		assert.equal(menu().at(-1).label, 'Unpin from Emoji Picker')
 		assert.equal(menu().length, 2)
 		assert.equal(picker.useEmojiCategories(), picker.useEmojiCategories())
+	},
+	async 'catch-up'(t) {
+		const DM = '200000000000000002'
+		const MUTED = '200000000000000003'
+		const unread = new Set([DM, MUTED])
+		const mentions = { [t.ids.CHANNEL]: 2 }
+		t.channels[DM] = { id: DM, type: 1, recipients: [t.ids.FRIEND] }
+		t.channels[MUTED] = { id: MUTED, type: 3, recipients: [t.ids.FRIEND] }
+		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => [MUTED, DM] }
+		t.stores.UserGuildSettingsStore.isChannelMuted = (_, id) => id === MUTED
+		t.stores.ReadStateStore = {
+			hasUnread: id => unread.has(id),
+			getMentionCount: id => mentions[id] ?? 0,
+			getMentionChannelIds: () => Object.keys(mentions),
+			ackMessageId: id => (id === DM ? '500' : '700'),
+			lastMessageId: id => (id === DM ? '503' : '705'),
+		}
+		const message = (id, content) => ({ id, content, author: { id: t.ids.FRIEND }, attachments: [] })
+		let offline = false
+		t.modules.HTTP.HTTP.get = async request => {
+			t.log.requests.push({ method: 'get', ...request })
+			if (offline) throw new Error('offline')
+			if (request.url === '/users/@me/mentions') return { body: [{ id: '702', channel_id: t.ids.CHANNEL }] }
+			if (request.url === `/channels/${DM}/messages`) return { body: ['503', '499', '501', '502'].map(id => message(id, `dm ${id}`)) }
+			return { body: [message('702', `hey <@${t.ids.ME}>`), message('701', 'earlier')] }
+		}
+		const replies = []
+		t.modules.messageActions.sendMessage = (channelId, body, _, options) => replies.push({ channelId, content: body.content, options })
+
+		const overlay = t.youBar.type({}).props.children[1]
+		const button = () => t.inner(overlay).props.children[0]
+		assert.equal(button().props.accessibilityLabel, 'Catch Up, 2 unread')
+		assert.equal(t.inner(overlay).props.style.left, 12)
+		t.set({ pings: false, side: 'right' })
+		assert.equal(button().props.accessibilityLabel, 'Catch Up, 1 unread')
+		assert.equal(t.inner(overlay).props.style.right, 12)
+		t.set({ pings: true })
+		button().props.onPress()
+
+		const [opened] = t.log.sheets
+		assert.equal(opened.key, 'catch-up')
+		const { default: Stack } = await opened.sheet
+		const { session } = opened.props
+		assert.deepEqual(Array.from(session.chats, chat => chat.channelId), [DM, t.ids.CHANNEL])
+		const view = () => Stack({ session })
+		const find = (node, match) => {
+			if (Array.isArray(node)) return node.map(child => find(child, match)).find(Boolean)
+			if (!node || typeof node !== 'object') return
+			return match(node) ? node : find(node.props?.children, match)
+		}
+		const press = text => find(view(), node => node.props.text === text).props.onPress()
+		const card = () => t.inner(find(view(), node => typeof node.type === 'function' && node.props.chat))
+
+		press('Mark read')
+		await t.settle()
+		assert.equal(session.at, 0)
+		assert.deepEqual(Array.from(session.loaded.get(DM).messages, item => item.id), ['501', '502', '503'])
+		assert.equal(session.loaded.get(t.ids.CHANNEL).ping, '702')
+		render(view())
+
+		press('Mark read')
+		await t.settle()
+		assert.equal(session.at, 1)
+		assert.equal(t.log.dispatched.length, 0)
+		press('Undo')
+		assert.equal(session.at, 0)
+		assert.equal(session.read, 0)
+
+		card().props.onPanResponderRelease(null, { dx: 120, dy: 0 })
+		await t.settle()
+		assert.equal(session.at, 1)
+		render(view())
+		find(view(), node => node.type === 'TextInput').props.onChange('  on my way ')
+		const deliver = t.modules.messageActions.sendMessage
+		t.modules.messageActions.sendMessage = async channelId => t.emit('MESSAGE_SEND_FAILED', { channelId })
+		press('Send')
+		await t.settle()
+		assert.equal(session.at, 1)
+		assert.equal(t.log.toasts.at(-1), 'Could not send your reply')
+		t.modules.messageActions.sendMessage = deliver
+		press('Send')
+		await t.settle()
+		assert.equal(replies[0].content, 'on my way')
+		assert.equal(replies[0].options.messageReference.message_id, '702')
+		assert.deepEqual(
+			Array.from(t.log.dispatched, event => `${event.type} ${event.channels[0].channelId} ${event.channels[0].messageId}`),
+			[`BULK_ACK ${DM} 503`, `BULK_ACK ${t.ids.CHANNEL} 705`],
+		)
+		assert.ok(find(view(), node => node.props.children === 'All caught up'))
+		assert.ok(find(view(), node => node.props.children === '1 marked read · 1 replied'))
+
+		offline = true
+		button().props.onPress()
+		const again = t.log.sheets[1].props.session
+		const retry = () => t.inner(find(Stack({ session: again }), node => typeof node.type === 'function' && node.props.chat))
+		Stack({ session: again })
+		await t.settle()
+		assert.equal(again.loaded.get(DM), 'failed')
+		offline = false
+		find(retry(), node => node.props.text === 'Try again').props.onPress()
+		await t.settle()
+		assert.equal(again.loaded.get(DM).messages.length, 3)
+		retry().props.onPanResponderRelease(null, { dx: -120, dy: 0 })
+		await t.settle()
+		assert.equal(again.kept, 1)
+		assert.equal(t.log.dispatched.length, 2)
+
+		unread.clear()
+		delete mentions[t.ids.CHANNEL]
+		assert.equal(t.inner(overlay), null)
+		find(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }), () => false)
 	},
 	async 'chat-shortcuts'(t) {
 		await t.press(t.message(), 'Add Chat Shortcut')
@@ -710,6 +878,108 @@ const tests = {
 		modal.actions.props.children[0].props.onPress()
 		assert.equal(t.log.copied.at(-1), 'hi @Me :wave:')
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+
+		const forwarded = []
+		t.modules.sendForward = { sendForward: async (message, channelId) => forwarded.push([message.id, channelId]), sendForwards() {} }
+		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => ['dm'] }
+		t.channels.dm = { id: 'dm', type: 1, recipients: [t.ids.FRIEND] }
+		rows()[2].props.onPress()
+		modal.actions.props.children[1].props.onPress()
+		await t.settle()
+		const places = t.log.alerts[1].extraContent.props.children.props.children
+		assert.equal(places.length, 2)
+		places[1].props.onPress()
+		await t.settle()
+		assert.equal(forwarded.map(entry => entry.join()).join(' '), `${second.id},dm ${third.id},dm`)
+		assert.match(t.log.toasts.at(-1), /^Forwarded 2 messages/)
+
+		t.modules.sendForward.sendForward = async message => {
+			if (message.id === third.id) throw { status: 403 }
+		}
+		modal.actions.props.children[1].props.onPress()
+		await t.settle()
+		t.log.alerts.at(-1).extraContent.props.children.props.children[0].props.onPress()
+		await t.settle()
+		assert.equal(t.log.toasts.at(-1), 'Forwarded 1, 1 could not be sent')
+	},
+	async 'who-is-this'(t) {
+		const user = { ...t.users[t.ids.FRIEND], username: 'oldpal', globalName: 'Old Pal' }
+		t.users[t.ids.FRIEND] = user
+		let nick = 'Captain'
+		t.stores.GuildMemberStore = { getNick: () => nick }
+		const menu = () => t.paths['modules/user_profile/native/UserProfileOverflowMenu.tsx'].default({ user: { id: t.ids.FRIEND } })
+		const open = () => {
+			menu().props.children.props.items[0].at(-1).action()
+			return t.log.alerts.at(-1).extraContent.props.children.props.children
+		}
+
+		assert.match(open(), /No other names/)
+		t.emit('MESSAGE_CREATE', { guildId: t.ids.GUILD, message: { author: user, member: { nick } } })
+		nick = 'Admiral'
+		const renamed = { id: t.ids.FRIEND, username: 'pal', global_name: 'Pal' }
+		t.users[t.ids.FRIEND] = { ...user, username: 'pal', globalName: 'Pal' }
+		t.emit('GUILD_MEMBER_UPDATE', { guildId: t.ids.GUILD, user: renamed, nick })
+		await t.settle()
+
+		const text = open()
+		assert.match(text, /Old Pal\ndisplay name · last seen/)
+		assert.match(text, /oldpal\nusername/)
+		assert.match(text, /Captain\nnickname in Server · last seen/)
+		assert.match(text, /Admiral\nnickname in Server · current/)
+		assert.doesNotMatch(text, /(^|\n)Pal\n/)
+		assert.equal(t.jsonStorage.cache.people[t.ids.FRIEND].length, 6)
+
+		const clear = () => {
+			const page = t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } })
+			const extra = page.props.children.props.children.props.children[1]
+			extra.type(extra.props).props.children.props.onPress()
+		}
+		clear()
+		assert.equal(Object.keys(t.jsonStorage.cache.people).length, 0)
+		t.emit('MESSAGE_CREATE', { message: { author: user } })
+		t.stop()
+		await t.settle()
+		assert.ok(t.jsonStorage.cache.people[t.ids.FRIEND])
+		clear()
+		assert.equal(Object.keys(t.jsonStorage.cache.people).length, 0)
+		assert.equal(t.log.toasts.at(-1), 'Saved names cleared')
+	},
+	async 'your-turn'(t) {
+		const left = [30000, 0]
+		t.stores.SlowmodeStore = { getSlowmodeCooldownGuess: () => left.shift() ?? 0 }
+		t.channel.rateLimitPerUser = 5
+		t.emit('MESSAGE_CREATE', { message: { channel_id: t.ids.CHANNEL, author: { id: t.ids.ME } } })
+		await t.settle()
+		assert.equal(left.length, 2)
+		t.channel.rateLimitPerUser = 30
+		t.emit('MESSAGE_CREATE', { message: { channel_id: t.ids.CHANNEL, author: { id: t.ids.FRIEND } } })
+		await t.settle()
+		assert.equal(left.length, 2)
+		t.emit('MESSAGE_CREATE', { message: { channel_id: t.ids.CHANNEL, author: { id: t.ids.ME } } })
+		await t.settle()
+		assert.deepEqual([...t.log.toasts], ['Your turn in #general'])
+	},
+	async 'there-you-are'(t) {
+		t.stores.MessageStore.getMessages = () => ({ toArray: () => [] })
+		const record = () => t.message()
+		const menu = () => t.paths['modules/user_profile/native/UserProfileOverflowMenu.tsx'].default({ user: { id: t.ids.FRIEND } })
+		const item = () => menu().props.children.props.items[0].at(-1)
+
+		assert.equal(t.row(record()).backgroundHighlight.gutterColor, '#23a55a')
+		assert.equal(t.row(t.message({ author: t.users[t.ids.ME] })).backgroundHighlight, undefined)
+		assert.equal(item().label, 'Stop Highlighting')
+		item().action()
+		await t.settle()
+		assert.equal(t.row(record()).backgroundHighlight, undefined)
+		assert.equal(item().label, 'Highlight Their Messages')
+		item().action()
+		assert.equal(t.jsonStorage.cache.removed.length, 0)
+		t.set({ friends: false })
+		assert.equal(t.row(record()).backgroundHighlight, undefined)
+		item().action()
+		assert.ok(t.row(record()).backgroundHighlight)
+		t.channel.type = 1
+		assert.equal(t.row(record()).backgroundHighlight, undefined)
 	},
 	async 'typo-fix'(t) {
 		const id = (BigInt(Date.now() - 1420070400000) << 22n).toString()
@@ -882,6 +1152,153 @@ const tests = {
 		await t.settle()
 		assert.equal(t.log.requests.length, 1)
 		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+	},
+	async 'show-more'(t) {
+		const handlers = new t.MessagesHandlers()
+		handlers.params
+		const tap = id => handlers.handleTapMessage({ nativeEvent: { messageId: id } })
+		const text = row => JSON.stringify(row.message.content)
+
+		assert.equal(t.row(t.message({ content: 'short' })).message.content.length, 1)
+
+		const long = t.message({ content: Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join('\n') })
+		let folded = text(t.row(long))
+		assert.match(folded, /line 15/)
+		assert.doesNotMatch(folded, /line 16/)
+		assert.match(folded, /Show more \(25 more lines\)/)
+
+		tap(long.id)
+		assert.equal(handlers.taps.length, 1)
+		assert.equal(t.log.dispatched.at(-1).type, 'MESSAGE_UPDATE')
+		const opened = t.row(long)
+		assert.equal(opened.changeType, 2)
+		assert.match(text(opened), /line 40.*Show less/)
+		tap(long.id)
+		assert.match(text(t.row(long)), /Show more/)
+
+		t.set({ lines: '8' })
+		assert.match(text(t.row(long)), /Show more \(32 more lines\)/)
+
+		const code = t.message({ id: '400000000000000002', nodes: [{ type: 'codeBlock', lang: 'lua', content: Array.from({ length: 30 }, (_, i) => `x${i}`).join('\n') }] })
+		folded = t.row(code).message.content
+		assert.equal(folded[0].content.split('\n').length, 8)
+		assert.match(JSON.stringify(folded), /Show code \(22 more lines\)/)
+
+		const wall = t.message({ id: '400000000000000003', content: 'a'.repeat(2000) })
+		assert.match(text(t.row(wall)), /Show more \(42 more lines\)/)
+
+		const list = t.message({ id: '400000000000000004', nodes: [{ type: 'list', items: Array.from({ length: 20 }, (_, i) => [{ type: 'text', content: `item ${i + 1}` }]) }] })
+		folded = text(t.row(list))
+		assert.match(folded, /item 8/)
+		assert.doesNotMatch(folded, /item 9"/)
+
+		const mine = t.message({ id: '400000000000000005', content: 'b'.repeat(2000), author: t.users[t.ids.ME] })
+		assert.doesNotMatch(text(t.row(mine)), /Show more/)
+		t.set({ own: true })
+		assert.match(text(t.row(mine)), /Show more/)
+
+		const before = t.log.dispatched.length
+		tap('999')
+		assert.equal(t.log.dispatched.length, before)
+	},
+	async 'full-editor'(t) {
+		const id = 'other'
+		t.channels[id] = { id, type: 0, name: 'general' }
+		t.stores.DraftStore = { getDraft: () => 'stored' }
+		const bar = t.chatBar()
+		const button = t.inner(bar.props.children.props.children[0])
+		assert.equal(button.props.accessibilityLabel, 'Full-screen editor')
+
+		const find = (node, match) => {
+			if (Array.isArray(node)) return node.map(child => find(child, match)).find(Boolean)
+			if (!node || typeof node !== 'object') return
+			return match(node) ? node : find(node.props?.children, match)
+		}
+		t.chatInput.type({ channel: { id } })
+		t.boxed.text = 'hello there'
+		button.props.onPress()
+		const [{ modal }] = t.pushed
+		assert.equal(modal.props.channelId, id)
+
+		const view = () => modal.modal(modal.props)
+		const press = text => find(view(), node => node.props.text === text).props.onPress()
+		const input = () => find(view(), node => node.type === 'TextInput')
+		assert.equal(input().props.value, 'hello there')
+
+		t.effects.splice(0).forEach(undo => undo())
+		assert.equal(t.boxed.text, 'hello there')
+
+		let tree = view()
+		const field = find(tree, node => node.type === 'TextInput')
+		field.props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 5 } } })
+		find(tree, node => Array.isArray(node) || node.props.horizontal).props.children.find(tool => tool.props.text === 'Bold').props.onPress()
+		t.effects.splice(0).forEach(undo => undo())
+		assert.equal(t.boxed.text, '**hello** there')
+
+		tree = view()
+		find(tree, node => node.type === 'TextInput').props.onChangeText('')
+		t.effects.splice(0).forEach(undo => undo())
+		assert.equal(t.boxed.text, '')
+
+		await t.settle()
+		assert.equal(t.log.copied.length, 0)
+
+		t.boxed.insertText = () => {}
+		tree = view()
+		find(tree, node => node.type === 'TextInput').props.onChangeText('keep me')
+		t.effects.splice(0).forEach(undo => undo())
+		await t.settle()
+		assert.deepEqual([...t.log.copied], ['keep me'])
+
+		press('Done')
+		assert.deepEqual({ ...t.log.requests.at(-1) }, { method: 'pop', key: '1lyst4r.full-editor' })
+		assert.equal(t.log.sent.length, 0)
+	},
+	async 'hang-up-timer'(t) {
+		const overlay = t.youBar.type({}).props.children[1]
+		const shown = () => t.inner(overlay)
+		assert.equal(shown(), null)
+
+		await t.run('hangup', '30')
+		assert.equal(t.log.toasts.at(-1), 'Join a call first')
+
+		t.joinVoice(t.ids.CHANNEL)
+		const button = () => shown().props.children
+		assert.equal(button().props.accessibilityLabel, 'Hang-up timer')
+
+		let now = 1000000
+		t.clock(() => now)
+		await t.run('hangup', '30')
+		assert.equal(t.log.toasts.at(-1), 'Leaving the call in 30 minutes')
+		assert.equal(button().props.text, '30m')
+
+		now += 29 * 60000
+		t.emit('MESSAGE_CREATE', {})
+		await t.settle()
+		assert.equal(button().props.text, '1m')
+		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
+
+		now += 2 * 60000
+		t.emit('MESSAGE_CREATE', {})
+		await t.settle()
+		assert.equal(t.voiceChannel(), null)
+		assert.equal(t.log.toasts.at(-1), 'Left the call')
+
+		t.joinVoice(t.ids.CHANNEL)
+		await t.run('hangup', '15')
+		t.joinVoice(null)
+		t.emit('MESSAGE_CREATE', {})
+		await t.settle()
+		t.joinVoice(t.ids.CHANNEL)
+		assert.equal(button().props.accessibilityLabel, 'Hang-up timer')
+
+		button().props.onPress()
+		const rows = t.log.alerts.at(-1).extraContent.props.children.props.children
+		assert.deepEqual(Array.from(rows, row => row.props.label), ['15 minutes', '30 minutes', '45 minutes', '1 hour', '2 hours'])
+		await t.run('hangup', 'soon')
+		assert.equal(t.log.toasts.at(-1), 'Give a number of minutes, like 30')
+		await t.run('hangup', '0.5')
+		assert.equal(t.log.toasts.at(-1), 'Give a number of minutes, like 30')
 	},
 	async 'theme-generator'(t) {
 		const colors = t.themes[0].getColors({ raw: { BRAND_500: '#5865f2', PRIMARY_600: '#2b2d31', RED_400: '#ff0000' } })

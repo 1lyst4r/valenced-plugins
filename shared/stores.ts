@@ -52,8 +52,12 @@ export const mentionsUser =(message: Message, userId: string) =>
 		typeof mention === 'string' ? mention === userId : mention.id === userId,
 	)
 
+export const byId = (a: string, b: string) => a.length - b.length || a.localeCompare(b)
+
 // Functions
-const store = <T>(name: string) => (Stores as unknown as Record<string, T>)[name]!
+export const storeNamed = (name: string) => (Stores as unknown as Record<string, any>)[name]
+
+const store = <T>(name: string) => storeNamed(name) as T
 
 export const UserStore = () =>
 	store<{

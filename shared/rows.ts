@@ -24,9 +24,10 @@ export interface RowMessage {
 	[key: string]: any
 }
 
-interface Row {
+export interface Row {
 	type?: number
 	changeType?: number
+	backgroundHighlight?: { backgroundColor?: number | null; gutterColor?: number | null } | null
 	message?: RowMessage
 }
 
@@ -59,7 +60,7 @@ export function rerender(channelId: string, messageId: string) {
 }
 
 export function onMessageRow(
-	transform: (row: RowMessage, record: Message) => RowMessage,
+	transform: (message: RowMessage, record: Message, row: Row) => RowMessage,
 	onError: (error: string) => void,
 ) {
 	let unpatch: (() => void) | undefined
@@ -74,7 +75,7 @@ export function onMessageRow(
 
 				try {
 					const record = (args as unknown as [{ message: Message }])[0].message
-					const message = transform(row.message, record)
+					const message = transform(row.message, record, row)
 					if (changed.delete(row.message.id))
 						row.changeType = UpdateChangeType
 					row.message = message

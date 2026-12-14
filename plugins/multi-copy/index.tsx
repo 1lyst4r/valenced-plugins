@@ -1,65 +1,35 @@
 // Imports
 import { AlertActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
-import { Stores } from '@valenced/discord/flux'
 import { useState } from 'react'
 import { ScrollView } from 'react-native'
+import { destinations, labelFor, trackRecent } from '../../shared/destinations'
+import { findByProps } from '../../shared/modules'
 import { read, settingsPage } from '../../shared/settings'
 import { addMessageActions } from '../../shared/sheet'
-import { ChannelStore, MessageStore, UserStore, displayName } from '../../shared/stores'
-import { copy, toast } from '../../shared/ui'
-import type { Channel, Message, User } from '../../shared/stores'
+import { byId, channelName, MessageStore } from '../../shared/stores'
+import { nameOf, textOf } from '../../shared/text'
+import { choose, copy, toast } from '../../shared/ui'
+import type { Channel, Message } from '../../shared/stores'
 
 // Types
 interface Settings {
 	names: boolean
 	times: boolean
+	recent: string[]
+}
+
+interface ForwardActions {
+	sendForward(message: Message, channelId: string): Promise<unknown>
 }
 
 // Variables
-const defaults: Settings = { names: true, times: false }
+const defaults: Settings = { names: true, times: false, recent: [] }
 const STEP = 25
 const PREVIEW = 80
 
 // Functions
-const storeNamed = (name: string) => (Stores as unknown as Record<string, any>)[name]
-
-const order = (a: Message, b: Message) => a.id.length - b.id.length || a.id.localeCompare(b.id)
-
-function nameOf(userId: string, guildId?: string | null, author?: User) {
-	const nick = guildId ? storeNamed('GuildMemberStore')?.getNick?.(guildId, userId) : undefined
-	return (nick as string | undefined) || displayName(UserStore().getUser(userId) ?? author)
-}
-
-function clean(content: string, guildId?: string | null) {
-	return content
-		.replace(/<@!?(\d+)>/g, (_, id: string) => `@${nameOf(id, guildId)}`)
-		.replace(/<#(\d+)>/g, (_, id: string) => `#${ChannelStore().getChannel(id)?.name ?? 'channel'}`)
-		.replace(/<@&(\d+)>/g, (_, id: string) => `@${storeNamed('GuildRoleStore')?.getRole?.(guildId, id)?.name ?? 'role'}`)
-		.replace(/<a?(:\w+:)\d+>/g, '$1')
-		.replace(/<t:(-?\d+)(?::\w)?>/g, (_, seconds: string) => new Date(Number(seconds) * 1000).toLocaleString())
-}
-
-function textOf(message: Message, guildId?: string | null) {
-	const forwarded = message.messageSnapshots?.[0]?.message
-	const source = forwarded ?? message
-	const parts: string[] = [
-		clean(source.content ?? '', guildId),
-		...(source.attachments ?? []).map((file: { filename: string }) => `[${file.filename}]`),
-		...(source.stickerItems ?? []).map((sticker: { name: string }) => `[sticker: ${sticker.name}]`),
-	]
-	const poll = source.poll?.question?.text
-	if (poll) parts.push(`[poll: ${poll}]`)
-
-	if (!parts.some(Boolean)) {
-		const embed = source.embeds?.[0]
-		for (const part of [embed?.rawTitle ?? embed?.title, embed?.rawDescription ?? embed?.description])
-			if (typeof part === 'string') parts.push(clean(part, guildId))
-	}
-
-	const text = parts.filter(Boolean).join('\n') || '(no text)'
-	return forwarded ? `(forwarded) ${text}` : text
-}
+const order = (a: Message, b: Message) => byId(a.id, b.id)
 
 function format(messages: Message[], settings: Settings, guildId?: string | null) {
 	return [...messages]
@@ -71,7 +41,7 @@ function format(messages: Message[], settings: Settings, guildId?: string | null
 			]
 				.filter(Boolean)
 				.join(' ')
-			const text = textOf(message, guildId)
+			const text = textOf(message, guildId) || '(no text)'
 			return prefix ? `${prefix} ${text}` : text
 		})
 		.join('\n')
@@ -104,7 +74,7 @@ function Picker({ start, channel, picked }: { start: Message; channel: Channel; 
 						key={message.id}
 						value={message.id}
 						label={nameOf(message.author.id, channel.guild_id, message.author)}
-						subLabel={textOf(message, channel.guild_id).replace(/\s+/g, ' ').slice(0, PREVIEW)}
+						subLabel={(textOf(message, channel.guild_id) || '(no text)').replace(/\s+/g, ' ').slice(0, PREVIEW)}
 						checked={picked.has(message.id)}
 						onPress={() => toggle(message)}
 					/>
@@ -112,6 +82,26 @@ function Picker({ start, channel, picked }: { start: Message; channel: Channel; 
 				{at + later < all.length && <TableRow key="later" label="Show later" onPress={() => setLater(count => count + STEP)} />}
 			</TableRowGroup>
 		</ScrollView>
+	)
+}
+
+async function forward(messages: Message[], channelId: string) {
+	const actions = findByProps<ForwardActions>('sendForward', 'sendForwards')
+	if (!actions) return toast('Forwarding is not available')
+
+	let sent = 0
+	for (const message of [...messages].sort(order)) {
+		try {
+			await actions.sendForward(message, channelId)
+			sent++
+		} catch {}
+	}
+
+	const failed = messages.length - sent
+	toast(
+		failed
+			? `Forwarded ${sent}, ${failed} could not be sent`
+			: `Forwarded ${sent === 1 ? '1 message' : `${sent} messages`} to ${channelName(channelId)}`,
 	)
 }
 
@@ -138,6 +128,26 @@ function open(message: Message, channel: Channel, settings: () => Settings) {
 							)
 						}}
 					/>
+					<AlertActionButton
+						text="Forward"
+						variant="secondary"
+						onPress={() => {
+							if (!picked.size) return toast('No messages ticked')
+							const messages = [...picked.values()]
+							setTimeout(
+								() =>
+									choose(
+										'multi-forward',
+										'Forward to',
+										destinations(channel.id, settings().recent).map(id => ({
+											label: labelFor(id),
+											onPress: () => void forward(messages, id),
+										})),
+									),
+								300,
+							)
+						}}
+					/>
 					<AlertActionButton text="Cancel" variant="secondary" />
 				</>
 			}
@@ -150,6 +160,7 @@ export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
 	start({ cleanup, jsonStorage, plugin }) {
 		cleanup(
+			trackRecent(jsonStorage, defaults),
 			addMessageActions(
 				({ message, channel }) => [
 					{
