@@ -140,12 +140,35 @@
         }
       }
     },
+    "1lyst4r.catch-up": {
+      "name": "Catch Up",
+      "description": "Tap the floating button to swipe through unread DMs and pings and reply without opening them.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.catch-up@1.0.0.zip",
+          "sha256": "c7ca096410a0b99e769808245c9d357503fc03312a561e2ae78994184a9570ee",
+          "size": 8154,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.channel-guard": {
-      "name": "Channel Guard",
+      "name": "Be Careful!",
       "description": "Asks before you send anything in channels or DMs you guard, so nothing goes to the wrong place.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
         "1.0.0": {
@@ -191,6 +214,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.channel-guard@1.0.3.zip",
           "sha256": "3a0de5adf627f4c60b02cc97b434b0c84f50bdf0ed48c82745fabdd94653c888",
           "size": 4529,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.4": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.channel-guard@1.0.4.zip",
+          "sha256": "6426e03eb3e891a868e4bd1b9f5835bf6a89b421d64af88abe3fce6c80eb668e",
+          "size": 4540,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -854,6 +890,52 @@
         }
       }
     },
+    "1lyst4r.full-editor": {
+      "name": "Full Editor",
+      "description": "Adds a chat box button that opens a full-screen editor with formatting buttons and preview.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.full-editor@1.0.0.zip",
+          "sha256": "9089d936b38ce6804dff5f34261d77343ce3bd107ac12dbd772f89e6119dca5c",
+          "size": 4129,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.hang-up-timer": {
+      "name": "Hang Up Timer",
+      "description": "Leaves your voice call after the time you pick, from a button shown during calls.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.hang-up-timer@1.0.0.zip",
+          "sha256": "1528cb1db3d19d339e4640cd1af48522cd1c34b9e07d9ac784d8902926967599",
+          "size": 4876,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.hide-avatars": {
       "name": "Hide Avatars",
       "description": "Hides the profile pictures of people you pick from the menu on their profile, showing Discord's default one instead.",
@@ -1352,16 +1434,29 @@
     },
     "1lyst4r.multi-copy": {
       "name": "Multi Copy",
-      "description": "Hold a message and tap Multi Copy to tick several messages and copy them as clean text.",
+      "description": "Hold a message and tap Multi Copy to tick several messages, then copy or forward them.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.1.0"
       },
       "versions": {
         "1.0.0": {
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.multi-copy@1.0.0.zip",
           "sha256": "ba96f10b4e6082c84f85007e493e79f3fb15d3a6afe965eb3980b3e4a2fdb326",
           "size": 4724,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.1.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.multi-copy@1.1.0.zip",
+          "sha256": "e6fc5fa3d83507844fefe95412418d7164801a2eb9432e9ed6a9d08a71cc73e1",
+          "size": 5433,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -2097,6 +2192,29 @@
         }
       }
     },
+    "1lyst4r.show-more": {
+      "name": "Show More",
+      "description": "Folds long messages and code blocks in chat, and a tap shows the rest.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.show-more@1.0.0.zip",
+          "sha256": "e40b958baaa3df170eabc3300796910be0a23c7be027fb2465ff50bf84ec9125",
+          "size": 3898,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.theme-generator": {
       "name": "Theme Generator",
       "description": "Builds a full Discord theme from one color you pick, with a soft or strong background tint.",
@@ -2181,6 +2299,29 @@
               "version": "*"
             },
             "valenced.api.themes": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.there-you-are": {
+      "name": "There You Are!",
+      "description": "Tints messages from your friends so you spot them in busy chats.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.there-you-are@1.0.0.zip",
+          "sha256": "1181d3e313df6f41f4cc2e59c11bca638df352db4317d78d413a2af50c37cc51",
+          "size": 3747,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
               "version": "*"
             }
           }
@@ -2401,6 +2542,52 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.unsuppress-embeds@1.2.1.zip",
           "sha256": "09115374f478dae32902dce807d2c4e54ab73e812703af68503105d22355ab04",
           "size": 2624,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.who-is-this": {
+      "name": "Who Is This?",
+      "description": "Remembers old names and nicknames you've seen, and lists them from a profile's ⋯ menu.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.who-is-this@1.0.0.zip",
+          "sha256": "9d26ab44cfda6e8a16079838fa33e2fccd6c0d020e39577a52befddd66872b92",
+          "size": 4306,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "1lyst4r.your-turn": {
+      "name": "Your Turn!",
+      "description": "Tells you when slowmode is over, so you know you can post again.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.your-turn@1.0.0.zip",
+          "sha256": "b74c1f521a0b76cb3861f81d0a30254e7b815673e67ce56961e91ec436bc2d21",
+          "size": 2979,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
