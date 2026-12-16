@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.media-lock",
 	"name": "Media Lock",
-	"description": "Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on.",
+	"description": "Mutes your mic and turns your camera off when you join a call, so you choose when to switch them on.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

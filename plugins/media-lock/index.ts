@@ -2,14 +2,11 @@
 import { Dispatcher } from '@valenced/discord/common/flux'
 import { onFluxEventDispatched, Stores } from '@valenced/discord/flux'
 import { findByProps } from '../../shared/modules'
-import { toast } from '../../shared/ui'
 
 // Types
 interface MediaEngine {
 	isSelfMute(): boolean
 	isVideoEnabled?(): boolean
-	addChangeListener(listener: () => void): void
-	removeChangeListener(listener: () => void): void
 }
 
 interface AudioActions {
@@ -18,7 +15,8 @@ interface AudioActions {
 
 // Variables
 let active = false
-let queued = false
+let joining = false
+let channel: string | null | undefined
 
 // Functions
 const media = () => (Stores as unknown as Record<string, MediaEngine | undefined>).MediaEngineStore
@@ -39,43 +37,31 @@ function lock() {
 	if (store.isVideoEnabled?.()) Dispatcher.dispatch({ type: 'MEDIA_ENGINE_SET_VIDEO_ENABLED', enabled: false } as never)
 }
 
-function check() {
-	if (queued) return
-	queued = true
-	Promise.resolve().then(() => {
-		queued = false
-		lock()
-	})
-}
-
-function refuse(text: string) {
-	toast(text)
-}
-
 // Plugin
 export default plugin({
 	start({ cleanup }) {
 		active = true
-		const store = media()
-		store?.addChangeListener(check)
+		channel = (Stores as unknown as { SelectedChannelStore?: { getVoiceChannelId(): string | null } }).SelectedChannelStore?.getVoiceChannelId()
 
 		cleanup(
 			() => {
 				active = false
-				store?.removeChangeListener(check)
 			},
-			onFluxEventDispatched('AUDIO_TOGGLE_SELF_MUTE', payload =>
-				media()?.isSelfMute() ? refuse('Media Lock is keeping your mic muted') : payload,
-			),
-			onFluxEventDispatched<{ enabled?: boolean }>('MEDIA_ENGINE_SET_VIDEO_ENABLED', payload =>
-				payload.enabled ? refuse('Media Lock is keeping your camera off') : payload,
-			),
-			...['VOICE_CHANNEL_SELECT', 'RTC_CONNECTION_STATE', 'RTC_CONNECTION_CLIENT_CONNECT'].map(type =>
-				onFluxEventDispatched(type as never, payload => {
-					check()
-					return payload
-				}),
-			),
+			onFluxEventDispatched<{ channelId?: string | null }>('VOICE_CHANNEL_SELECT', payload => {
+				if (payload.channelId && payload.channelId !== channel) {
+					joining = true
+					Promise.resolve().then(lock)
+				}
+				channel = payload.channelId
+				return payload
+			}),
+			onFluxEventDispatched<{ state?: string }>('RTC_CONNECTION_STATE', payload => {
+				if (joining && payload.state === 'RTC_CONNECTED') {
+					joining = false
+					Promise.resolve().then(lock)
+				}
+				return payload
+			}),
 		)
 		lock()
 	},

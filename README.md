@@ -27,7 +27,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Kaomoji | Adds a ツ button next to the emoji button. Tap a face to add it to your message, or hold to send it. |
 | Left on Read | Marks DMs where the other person spoke last with Unanswered in your DM list, so no one gets forgotten. |
 | Link Drawer | Type /links to see every link posted in the last 100 messages of a channel. |
-| Media Lock | Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on. |
+| Media Lock | Mutes your mic and turns your camera off when you join a call, so you choose when to switch them on. |
 | Message Count | Open someone’s profile ⋯ menu to see their message count in that server or DM. |
 | Multi Copy | Hold a message and tap Multi Copy, then tap others in the chat to copy or forward them. |
 | PC Picker | Opens emojis, GIFs and stickers in a floating pop-up like on PC instead of a full keyboard. |

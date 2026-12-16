@@ -79,7 +79,7 @@ function load(name) {
 		SelectedVoiceChannelStore: { getVoiceChannelId: () => voice },
 		GuildStore: { getGuild: id => (id === GUILD ? guild : undefined), getGuilds: () => ({ [GUILD]: guild }) },
 		MessageStore: { getMessage: (_, id) => messages[id] },
-		SelectedChannelStore: { getChannelId: () => 'other' },
+		SelectedChannelStore: { getChannelId: () => 'other', getVoiceChannelId: () => null },
 		RelationshipStore: { getPendingCount: () => 4, isBlocked: () => false, isFriend: id => id !== 'stranger' },
 		MessageRequestStore: { getMessageRequestsCount: () => 2 },
 		LocalActivityStore: {
@@ -969,14 +969,23 @@ const tests = {
 	async 'media-lock'(t) {
 		assert.equal(t.media.muted, true)
 		assert.equal(t.log.dispatched.at(-1).enabled, false)
-		assert.equal(t.emit('AUDIO_TOGGLE_SELF_MUTE', {}), undefined)
-		assert.match(t.log.toasts.at(-1), /mic muted/)
-		assert.equal(t.emit('MEDIA_ENGINE_SET_VIDEO_ENABLED', { enabled: true }), undefined)
-		assert.ok(t.emit('MEDIA_ENGINE_SET_VIDEO_ENABLED', { enabled: false }))
+		assert.ok(t.emit('AUDIO_TOGGLE_SELF_MUTE', {}))
+		assert.ok(t.emit('MEDIA_ENGINE_SET_VIDEO_ENABLED', { enabled: true }))
 		t.media.muted = false
-		t.media.listener()
+		t.emit('VOICE_CHANNEL_SELECT', { channelId: t.ids.CHANNEL })
 		await t.settle()
 		assert.equal(t.media.muted, true)
+		t.media.muted = false
+		t.emit('VOICE_CHANNEL_SELECT', { channelId: t.ids.CHANNEL })
+		await t.settle()
+		assert.equal(t.media.muted, false)
+		t.emit('RTC_CONNECTION_STATE', { state: 'RTC_CONNECTED' })
+		await t.settle()
+		assert.equal(t.media.muted, true)
+		t.media.muted = false
+		t.emit('RTC_CONNECTION_STATE', { state: 'RTC_CONNECTED' })
+		await t.settle()
+		assert.equal(t.media.muted, false)
 	},
 	async 'ping-drop'(t) {
 		const host = () => t.paths['modules/toast/native/AppToastContainer.tsx'].default({})
