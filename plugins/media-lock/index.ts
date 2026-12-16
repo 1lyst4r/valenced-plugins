@@ -41,6 +41,7 @@ function lock() {
 export default plugin({
 	start({ cleanup }) {
 		active = true
+		joining = true
 		channel = (Stores as unknown as { SelectedChannelStore?: { getVoiceChannelId(): string | null } }).SelectedChannelStore?.getVoiceChannelId()
 
 		cleanup(

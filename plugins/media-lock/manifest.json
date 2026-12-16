@@ -4,7 +4,7 @@
 	"name": "Media Lock",
 	"description": "Mutes your mic and turns your camera off when you join a call, so you choose when to switch them on.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

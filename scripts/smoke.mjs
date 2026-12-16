@@ -972,6 +972,10 @@ const tests = {
 		assert.ok(t.emit('AUDIO_TOGGLE_SELF_MUTE', {}))
 		assert.ok(t.emit('MEDIA_ENGINE_SET_VIDEO_ENABLED', { enabled: true }))
 		t.media.muted = false
+		t.emit('RTC_CONNECTION_STATE', { state: 'RTC_CONNECTED' })
+		await t.settle()
+		assert.equal(t.media.muted, true)
+		t.media.muted = false
 		t.emit('VOICE_CHANNEL_SELECT', { channelId: t.ids.CHANNEL })
 		await t.settle()
 		assert.equal(t.media.muted, true)
