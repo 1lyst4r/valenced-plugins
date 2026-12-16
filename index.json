@@ -1492,10 +1492,10 @@
     },
     "1lyst4r.media-lock": {
       "name": "Media Lock",
-      "description": "Keeps your mic muted and your camera off while it's turned on, so a call can't switch them on.",
+      "description": "Mutes your mic and turns your camera off when you join a call, so you choose when to switch them on.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
         "1.0.0": {
@@ -1515,6 +1515,19 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.media-lock@1.0.1.zip",
           "sha256": "3e67996450073713ff7181b229b13efe4af1e177546fefc71ca51e60046e9e90",
           "size": 1715,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.2": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.media-lock@1.0.2.zip",
+          "sha256": "bfe2ff2038bbe9566eeceeee0ac6764b03274eb23a7a5af704f9cd449b38c2c5",
+          "size": 1538,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
