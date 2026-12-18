@@ -1,7 +1,7 @@
 // Imports
 import { Dispatcher } from '@valenced/discord/common/flux'
 import { onFluxEventDispatched, Stores } from '@valenced/discord/flux'
-import { findByProps } from '../../shared/modules'
+import type { SharedApi } from '../shared'
 
 // Types
 interface MediaEngine {
@@ -14,6 +14,7 @@ interface AudioActions {
 }
 
 // Variables
+let lib: SharedApi
 let active = false
 let joining = false
 let channel: string | null | undefined
@@ -22,7 +23,7 @@ let channel: string | null | undefined
 const media = () => (Stores as unknown as Record<string, MediaEngine | undefined>).MediaEngineStore
 
 function mute() {
-	const actions = findByProps<AudioActions>('toggleSelfMute')
+	const actions = lib.modules.findByProps<AudioActions>('toggleSelfMute')
 	try {
 		actions?.toggleSelfMute()
 	} catch {
@@ -39,7 +40,8 @@ function lock() {
 
 // Plugin
 export default plugin({
-	start({ cleanup }) {
+	start({ shared, cleanup }) {
+		lib = shared
 		active = true
 		joining = true
 		channel = (Stores as unknown as { SelectedChannelStore?: { getVoiceChannelId(): string | null } }).SelectedChannelStore?.getVoiceChannelId()

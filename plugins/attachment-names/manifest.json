@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.attachment-names",
 	"name": "Attachment Names",
-	"description": "Hold a message with files to see and copy the names of its attachments.",
+	"description": "Hold a message with files to see and copy their names.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.4",
+	"version": "1.0.5",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

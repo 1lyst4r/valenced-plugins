@@ -8,10 +8,7 @@ import { instead } from '@valenced/patcher'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native'
-import { addChatButton } from '../../shared/chatbar'
-import { findByProps } from '../../shared/modules'
-import { channelName, SelectedChannelStore, storeNamed, UserStore } from '../../shared/stores'
-import { copy, toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Box {
@@ -30,6 +27,7 @@ interface Modals {
 }
 
 // Variables
+let lib: SharedApi
 const KEY = '1lyst4r.full-editor'
 const DRAFT = 0
 const NITRO = 2
@@ -65,7 +63,7 @@ function watchChatInput() {
 			const tree = Reflect.apply(original, this, args)
 			try {
 				const ref = findRef(tree) ?? args[0]?.chatInputRef
-				const channelId = args[0]?.channel?.id ?? args[0]?.channelId ?? SelectedChannelStore().getChannelId()
+				const channelId = args[0]?.channel?.id ?? args[0]?.channelId ?? lib.stores.SelectedChannelStore().getChannelId()
 				if (ref && channelId) boxes.set(channelId, ref)
 			} catch {}
 			return tree
@@ -82,12 +80,12 @@ function watchChatInput() {
 function boxText(channelId: string): string {
 	const shown = boxes.get(channelId)?.current?.getText?.()
 	if (typeof shown === 'string') return shown
-	return storeNamed('DraftStore')?.getDraft?.(channelId, DRAFT) ?? ''
+	return lib.stores.storeNamed('DraftStore')?.getDraft?.(channelId, DRAFT) ?? ''
 }
 
 function fillBox(channelId: string, text: string) {
 	const box = boxes.get(channelId)?.current
-	const save = () => copy(text, 'Copied. Paste it into the chat box')
+	const save = () => lib.ui.copy(text, 'Copied. Paste it into the chat box')
 	if (!box?.clearText || !box.insertText) {
 		if (text) save()
 		return
@@ -101,12 +99,12 @@ function fillBox(channelId: string, text: string) {
 	}, 500)
 }
 
-const modals = () => findByProps<Modals>('pushModal', 'popModal')
+const modals = () => lib.modules.findByProps<Modals>('pushModal', 'popModal')
 const close = () => modals()?.popModal(KEY)
 
 function preview(text: string) {
 	try {
-		return findByProps<{ parse(text: string): any }>('parse', 'parseTopic')?.parse(text) ?? text
+		return lib.modules.findByProps<{ parse(text: string): any }>('parse', 'parseTopic')?.parse(text) ?? text
 	} catch {
 		return text
 	}
@@ -136,7 +134,7 @@ function Editor({ channelId }: { channelId: string }) {
 	const first = useRef(text)
 	const selection = useRef({ start: text.length, end: text.length })
 	const input = useRef<any>(null)
-	const limit = (UserStore().getCurrentUser() as any)?.premiumType === NITRO ? 4000 : 2000
+	const limit = (lib.stores.UserStore().getCurrentUser() as any)?.premiumType === NITRO ? 4000 : 2000
 
 	const change = (next: string) => {
 		latest.current = next
@@ -196,8 +194,8 @@ function Editor({ channelId }: { channelId: string }) {
 				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
 					<Button size="sm" variant="secondary" text={previewing ? 'Edit' : 'Preview'} onPress={() => setPreviewing(!previewing)} />
 					<View style={{ flex: 1, alignItems: 'center' }}>
-						<Text variant="text-md/bold" lineClamp={1}>{channelName(channelId)}</Text>
-						<Text variant="text-xs/normal" color={text.length > limit ? 'text-feedback-critical' : 'text-muted'}>
+						<Text variant="body-md/semibold" lineClamp={1}>{lib.stores.channelName(channelId)}</Text>
+						<Text variant="body-xs/normal" color={text.length > limit ? 'text-feedback-critical' : 'text-muted'}>
 							{`${text.length} / ${limit}`}
 						</Text>
 					</View>
@@ -212,7 +210,7 @@ function Editor({ channelId }: { channelId: string }) {
 				)}
 				{previewing ? (
 					<ScrollView contentContainerStyle={{ padding: 16 }}>
-						<Text variant="text-md/normal">{preview(text)}</Text>
+						<Text variant="body-md/normal">{preview(text)}</Text>
 					</ScrollView>
 				) : (
 					<TextInput
@@ -236,10 +234,10 @@ function Editor({ channelId }: { channelId: string }) {
 }
 
 function open() {
-	const channelId = SelectedChannelStore().getChannelId()
-	if (!channelId) return toast('Open a channel or DM first')
+	const channelId = lib.stores.SelectedChannelStore().getChannelId()
+	if (!channelId) return lib.ui.toast('Open a channel or DM first')
 	const actions = modals()
-	if (!actions) return toast('The editor could not open')
+	if (!actions) return lib.ui.toast('The editor could not open')
 	actions.pushModal({
 		key: KEY,
 		modal: {
@@ -255,15 +253,16 @@ function open() {
 
 function EditorIcon(props: any) {
 	const Icon = lookupGeneratedIconComponent('PencilIcon' as never) as any
-	return Icon ? <Icon {...props} /> : <Design.Text variant="text-md/bold">Aa</Design.Text>
+	return Icon ? <Icon {...props} /> : <Design.Text variant="body-md/semibold">Aa</Design.Text>
 }
 
 // Plugin
 export default plugin({
-	start({ cleanup }) {
+	start({ shared, cleanup }) {
+		lib = shared
 		cleanup(
 			watchChatInput(),
-			addChatButton({ key: KEY, label: 'Full-screen editor', Icon: EditorIcon, onPress: open }),
+			lib.chatbar.addChatButton({ key: KEY, label: 'Full-screen editor', Icon: EditorIcon, onPress: open }),
 			close,
 		)
 	},

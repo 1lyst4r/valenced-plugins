@@ -425,6 +425,12 @@ function load(name) {
 		},
 	})
 
+	const library = vm.runInContext(readFileSync('plugins/shared/build/js/index.js', 'utf8'), context).default
+	const decorators = []
+	library.start({ decorate: decorator => decorators.push(decorator) })
+	const host = { api: {} }
+	for (const decorator of decorators) decorator(host)
+
 	const exports = vm.runInContext(readFileSync(`plugins/${name}/build/js/index.js`, 'utf8'), context)
 	const definition = exports.default
 	const jsonStorage = makeStorage(definition.jsonStorage?.default)
@@ -434,6 +440,7 @@ function load(name) {
 		cleanup: (...fns) => cleanups.push(...fns),
 		plugin: { reportError: error => log.errors.push(String(error)), requireReload() {} },
 		jsonStorage,
+		shared: host.api.shared,
 		themes: { registerGroup() {}, registerTheme: (_, __, theme) => themes.push(theme) },
 	}
 	definition.preInit?.(api)
@@ -456,6 +463,7 @@ function load(name) {
 	return {
 		log,
 		definition,
+		api,
 		jsonStorage,
 		themes,
 		settle,
@@ -728,7 +736,7 @@ const tests = {
 		assert.equal(t.inner(t.dmRow(ids[1]).props.children[0].props.children[1]), null)
 		t.emit('MESSAGE_CREATE', { message: { channel_id: ids[0], author: { id: t.ids.ME } } })
 		assert.deepEqual(Object.keys(t.jsonStorage.cache.waiting), [])
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 	},
 	async 'pick-someone'(t) {
 		t.modules.HTTP.HTTP.get = async () => ({ body: [{ author: { id: t.ids.FRIEND } }, { author: { id: '9', bot: true } }] })
@@ -782,7 +790,7 @@ const tests = {
 		const picker = t.paths['modules/emoji_picker/EmojiPickerUtils.tsx']
 		t.stop()
 		picker.useEmojiCategories = () => categories
-		t.definition.start({ cleanup() {}, jsonStorage: t.jsonStorage })
+		t.definition.start({ ...t.api, cleanup() {} })
 		t.set({ pinned: ['c', 'b'] })
 		assert.deepEqual([...picker.useEmojiCategories().map(c => c.guild?.id ?? c.type)], ['RECENT', 'c', 'b', 'a', 'UNICODE'])
 		const menu = () => t.paths['modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx'].default('a')
@@ -908,7 +916,7 @@ const tests = {
 		unread.clear()
 		delete mentions[t.ids.CHANNEL]
 		assert.equal(t.inner(overlay), null)
-		find(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }), () => false)
+		find(t.definition.SettingsComponent({ api: t.api }), () => false)
 	},
 	async 'chat-shortcuts'(t) {
 		await t.press(t.message(), 'Add Chat Shortcut')
@@ -932,7 +940,7 @@ const tests = {
 		assert.equal(t.inner(overlay).props.children[0].props.children.props.children.length, 2)
 		t.jsonStorage.cache.shortcuts.pop()
 		render(overlay)
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 		const held = () => {
 			const outer = t.paths['modules/channel/native/ChannelLongPressActionSheet.tsx'].default({ channel: t.channel })
 			return t.inner(outer).props.children.at(-1).props.children[0].props
@@ -965,7 +973,7 @@ const tests = {
 		assert.equal(t.avatars.getUserAvatarURL({ id: t.ids.ME }), `https://cdn.discordapp.com/avatars/${t.ids.ME}/face.png`)
 		const event = t.emit('MESSAGE_CREATE', { message: { embeds: [{ author: { icon_url: `https://cdn.discordapp.com/avatars/${t.ids.FRIEND}/face.png` } }] } })
 		assert.match(event.message.embeds[0].author.icon_url, /embed\/avatars/)
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 		assert.equal(item().label, 'Show Profile Picture')
 		item().action()
 		assert.equal(t.avatars.getUserAvatarURL(friend), `https://cdn.discordapp.com/avatars/${t.ids.FRIEND}/face.png`)
@@ -1134,7 +1142,7 @@ const tests = {
 		t.log.alerts.at(-1).extraContent.props.children.props.children[0].props.onPress()
 		await t.settle()
 		assert.equal(t.log.toasts.at(-1), 'Forwarded 1, 1 could not be sent')
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 	},
 	async 'who-is-this'(t) {
 		const user = { ...t.users[t.ids.FRIEND], username: 'oldpal', globalName: 'Old Pal' }
@@ -1164,7 +1172,7 @@ const tests = {
 		assert.equal(t.jsonStorage.cache.people[t.ids.FRIEND].length, 6)
 
 		const clear = () => {
-			const page = t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } })
+			const page = t.definition.SettingsComponent({ api: t.api })
 			const extra = page.props.children.props.children.props.children[1]
 			extra.type(extra.props).props.children.props.onPress()
 		}
@@ -1314,7 +1322,7 @@ const tests = {
 		const before = t.log.requests.length
 		t.emit('CALL_CREATE', { channelId: t.ids.CHANNEL, ringing: [t.ids.ME] })
 		assert.equal(t.log.requests.length, before)
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 	},
 	async 'ignore-activities'(t) {
 		t.set({ names: 'spotify' })
@@ -1336,7 +1344,7 @@ const tests = {
 		assert.equal(t.inner(flame).props.children, '🔥1')
 		assert.equal(t.inner(t.dmHeader('dm').props.children[0]).props.children, '🔥1')
 		assert.equal(t.dmRow('other').props.children[0].props.children.length, 2)
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 		t.channels.old = { id: 'old', type: 1, recipients: ['700'] }
 		t.stores.PrivateChannelSortStore = { getPrivateChannelIds: () => ['old'] }
 		const at = daysAgo => new Date(Date.now() - daysAgo * 86400000).toISOString()
@@ -1348,14 +1356,14 @@ const tests = {
 		assert.equal(t.jsonStorage.cache.streaks[t.ids.FRIEND].count, 1)
 	},
 	async 'friend-invites'(t) {
-		render(t.definition.SettingsComponent({}))
+		render(t.definition.SettingsComponent({ api: t.api }))
 		await t.settle()
 		assert.deepEqual(t.log.loaded, ['invites'])
 	},
 	async 'quiet-hours'(t) {
 		t.set({ from: '00:00', to: '23:59', guilds: [t.ids.GUILD] })
 		await t.settle()
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 		const now = new Date()
 		if (!(now.getHours() === 23 && now.getMinutes() === 59)) assert.equal(t.log.requests[0].muted, true)
 		t.set({ guilds: [] })
@@ -1385,7 +1393,7 @@ const tests = {
 		assert.equal(t.log.requests[0].value.text, 'Working')
 		await t.settle()
 		assert.equal(t.log.requests.length, 1)
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 	},
 	async 'show-more'(t) {
 		const handlers = new t.MessagesHandlers()
@@ -1584,7 +1592,7 @@ const tests = {
 		now += 120 * 60000
 		t.media.listener()
 		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
-		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
+		render(t.definition.SettingsComponent({ api: t.api }))
 	},
 	async 'theme-generator'(t) {
 		const colors = t.themes[0].getColors({ raw: { BRAND_500: '#5865f2', PRIMARY_600: '#2b2d31', RED_400: '#ff0000' } })
@@ -1593,7 +1601,7 @@ const tests = {
 	},
 }
 
-const names = readdirSync('plugins')
+const names = readdirSync('plugins').filter(name => name !== 'shared')
 let failed = 0
 
 for (const name of names) {
@@ -1602,7 +1610,7 @@ for (const name of names) {
 		const instance = load(name)
 		await tests[name](instance)
 		const settings = instance.definition.SettingsComponent
-		if (settings && name !== 'theme-generator') render(settings({ api: { jsonStorage: instance.jsonStorage } }))
+		if (settings && name !== 'theme-generator') render(settings({ api: instance.api }))
 		assert.deepEqual(instance.log.errors, [])
 		instance.stop()
 	} catch (error) {

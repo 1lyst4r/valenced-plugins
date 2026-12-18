@@ -1,6 +1,5 @@
 // Imports
-import { appendText, onMessageRow } from '../../shared/rows'
-import { read, settingsPage } from '../../shared/settings'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -10,6 +9,7 @@ interface Settings {
 type Conversion = [pattern: string, unit: string, convert: (value: number) => number]
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { system: 'metric' }
 
 const conversions: Record<Settings['system'], Conversion[]> = {
@@ -50,19 +50,20 @@ function convert(text: string, system: Settings['system']) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		cleanup(
-			onMessageRow(
+			lib.rows.onMessageRow(
 				(row, record) => {
 					if (!record.content) return row
-					const results = convert(record.content, read(jsonStorage, defaults).system)
-					return results.length ? appendText(row, `\n(${results.join(', ')})`) : row
+					const results = convert(record.content, lib.settings.read(jsonStorage, defaults).system)
+					return results.length ? lib.rows.appendText(row, `\n(${results.join(', ')})`) : row
 				},
 				error => plugin.reportError(error),
 			),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{
 			type: 'choice',
 			key: 'system',
@@ -72,5 +73,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				{ label: 'Imperial', value: 'imperial' },
 			],
 		},
-	]),
+	])(props),
 })

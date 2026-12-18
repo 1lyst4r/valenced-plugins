@@ -1,8 +1,6 @@
 // Imports
 import { onFluxEventDispatched } from '@valenced/discord/flux'
-import { read, settingsPage } from '../../shared/settings'
-import { ChannelStore, channelName, storeNamed, UserStore } from '../../shared/stores'
-import { toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -10,6 +8,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { minimum: '10' }
 const SEND = 0
 const SETTLE = 500
@@ -18,12 +17,13 @@ const EVENTS = ['MESSAGE_CREATE', 'SLOWMODE_RESET_COOLDOWN', 'SLOWMODE_SET_COOLD
 
 // Functions
 const remaining = (channelId: string) =>
-	Number(storeNamed('SlowmodeStore')?.getSlowmodeCooldownGuess?.(channelId, SEND) ?? 0)
+	Number(lib.stores.storeNamed('SlowmodeStore')?.getSlowmodeCooldownGuess?.(channelId, SEND) ?? 0)
 
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		const timers = new Map<string, ReturnType<typeof setTimeout>>()
 		let active = true
 
@@ -35,14 +35,14 @@ export default plugin<{ jsonStorage: Settings }>({
 			if (!active) return
 			const ms = remaining(channelId)
 			if (ms > 0) wait(channelId, ms)
-			else toast(`Your turn in ${channelName(channelId)}`, 'ClockIcon')
+			else lib.ui.toast(`Your turn in ${lib.stores.channelName(channelId)}`, 'ClockIcon')
 		}
 
 		const check = (channelId: string) => {
 			try {
 				if (!active || timers.has(channelId)) return
-				const slowmode: number = (ChannelStore().getChannel(channelId) as any)?.rateLimitPerUser ?? 0
-				if (!slowmode || slowmode < Number(read(jsonStorage, defaults).minimum)) return
+				const slowmode: number = (lib.stores.ChannelStore().getChannel(channelId) as any)?.rateLimitPerUser ?? 0
+				if (!slowmode || slowmode < Number(lib.settings.read(jsonStorage, defaults).minimum)) return
 				const ms = remaining(channelId)
 				if (ms > 0) wait(channelId, ms)
 			} catch (e) {
@@ -53,7 +53,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(
 			...EVENTS.map(type =>
 				onFluxEventDispatched<any>(type, payload => {
-					if (type === 'MESSAGE_CREATE' && payload.message?.author?.id !== UserStore().getCurrentUser()?.id)
+					if (type === 'MESSAGE_CREATE' && payload.message?.author?.id !== lib.stores.UserStore().getCurrentUser()?.id)
 						return payload
 					const channelId = payload.channelId ?? payload.message?.channel_id
 					if (channelId) setTimeout(() => check(channelId), SETTLE)
@@ -67,7 +67,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			},
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{
 			type: 'choice',
 			key: 'minimum',
@@ -78,5 +78,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				{ label: '1 minute or longer', value: '60' },
 			],
 		},
-	]),
+	])(props),
 })

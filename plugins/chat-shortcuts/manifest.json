@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.chat-shortcuts",
 	"name": "Chat Shortcuts",
-	"description": "Pin channels, DMs and servers as floating icons above the bottom bar, with unread and mention badges.",
+	"description": "Pin channels, DMs and servers as icons above the bottom bar.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.3.1",
+	"version": "1.3.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

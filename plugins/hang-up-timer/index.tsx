@@ -4,13 +4,8 @@ import { onAnyFluxEventDispatched } from '@valenced/discord/flux'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useEffect, useState } from 'react'
 import { AppState, View } from 'react-native'
-import { registerCommands } from '../../shared/commands'
-import { findByProps } from '../../shared/modules'
-import { read, settingsPage } from '../../shared/settings'
-import { storeNamed } from '../../shared/stores'
-import { choose, toast } from '../../shared/ui'
-import { addToYouBar, useBarHeight, useStores } from '../../shared/youbar'
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -18,6 +13,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { side: 'left' }
 const CHOICES = [
 	{ label: '15 minutes', minutes: 15 },
@@ -34,7 +30,7 @@ let deadline = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
 // Functions
-const inCall = () => !!storeNamed('SelectedVoiceChannelStore')?.getVoiceChannelId()
+const inCall = () => !!lib.stores.storeNamed('SelectedVoiceChannelStore')?.getVoiceChannelId()
 
 const minutesLeft = () => Math.max(1, Math.ceil((deadline - Date.now()) / MINUTE))
 
@@ -54,19 +50,19 @@ function check() {
 	if (Date.now() < deadline) return
 
 	stop()
-	const voice = findByProps<{ selectVoiceChannel(channelId: string | null): void }>('selectVoiceChannel')
-	if (!voice) return toast('Could not leave the call')
+	const voice = lib.modules.findByProps<{ selectVoiceChannel(channelId: string | null): void }>('selectVoiceChannel')
+	if (!voice) return lib.ui.toast('Could not leave the call')
 	voice.selectVoiceChannel(null)
-	toast('Left the call', 'ClockIcon')
+	lib.ui.toast('Left the call', 'ClockIcon')
 }
 
 function start(minutes: number) {
-	if (!inCall()) return toast('Join a call first')
+	if (!inCall()) return lib.ui.toast('Join a call first')
 	clearTimeout(timer)
 	deadline = Date.now() + minutes * MINUTE
 	timer = setTimeout(check, minutes * MINUTE)
 	refresh()
-	toast(`Leaving the call in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`, 'ClockIcon')
+	lib.ui.toast(`Leaving the call in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`, 'ClockIcon')
 }
 
 function open() {
@@ -76,10 +72,10 @@ function open() {
 			label: 'Turn off timer',
 			onPress: () => {
 				stop()
-				toast('Timer off')
+				lib.ui.toast('Timer off')
 			},
 		})
-	choose('hang-up-timer', deadline ? `Hanging up in ${minutesLeft()} min` : 'Hang up in', options)
+	lib.ui.choose('hang-up-timer', deadline ? `Hanging up in ${minutesLeft()} min` : 'Hang up in', options)
 }
 
 function Floating({ storage }: { storage: any }) {
@@ -88,8 +84,8 @@ function Floating({ storage }: { storage: any }) {
 		Omit<ComponentProps<typeof Design.IconButton>, 'icon'> & { icon: ReactNode }
 	>
 	storage.use()
-	useStores(STORES)
-	const height = useBarHeight()
+	lib.youbar.useStores(STORES)
+	const height = lib.youbar.useBarHeight()
 	const [, setTick] = useState(0)
 
 	useEffect(() => {
@@ -107,7 +103,7 @@ function Floating({ storage }: { storage: any }) {
 
 	if (!inCall()) return null
 
-	const { side } = read(storage, defaults)
+	const { side } = lib.settings.read(storage, defaults)
 	const Icon = lookupGeneratedIconComponent('ClockIcon' as never) as ComponentType<any> | undefined
 	const label = deadline ? `Hang-up timer, ${minutesLeft()} minutes left` : 'Hang-up timer'
 
@@ -128,7 +124,8 @@ function Floating({ storage }: { storage: any }) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		const state = AppState.addEventListener('change', check)
 		cleanup(
 			stop,
@@ -137,8 +134,8 @@ export default plugin<{ jsonStorage: Settings }>({
 				if (deadline) Promise.resolve().then(check)
 				return payload
 			}),
-			addToYouBar('hang-up-timer', <Floating key="hang-up-timer" storage={jsonStorage} />),
-			registerCommands(
+			lib.youbar.addToYouBar('hang-up-timer', <Floating key="hang-up-timer" storage={jsonStorage} />),
+			lib.commands.registerCommands(
 				[
 					{
 						name: 'hangup',
@@ -148,9 +145,9 @@ export default plugin<{ jsonStorage: Settings }>({
 							const value = Number(minutes)
 							if (value === 0) {
 								stop()
-								toast('Timer off')
+								lib.ui.toast('Timer off')
 							} else if (Number.isInteger(value) && value > 0 && value <= 1440) start(value)
-							else toast('Give a number of minutes, like 30')
+							else lib.ui.toast('Give a number of minutes, like 30')
 						},
 					},
 				],
@@ -158,7 +155,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{ type: 'note', text: 'A timer button shows above the bottom bar while you are in a call. You can also type /hangup.' },
 		{
 			type: 'choice',
@@ -169,5 +166,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				{ label: 'Right', value: 'right' },
 			],
 		},
-	]),
+	])(props),
 })

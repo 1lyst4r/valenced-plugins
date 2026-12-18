@@ -1,9 +1,7 @@
 // Imports
 import { Linking } from 'react-native'
-import { registerCommands } from '../../shared/commands'
-import { rest } from '../../shared/modules'
-import { alert, choose, copy, toast } from '../../shared/ui'
-import type { Channel } from '../../shared/stores'
+import type { Channel } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Link {
@@ -12,6 +10,7 @@ interface Link {
 }
 
 // Variables
+let lib: SharedApi
 const URLS = /https?:\/\/[^\s<>|"`]+/g
 const MAX = 40
 
@@ -46,25 +45,25 @@ const short = (url: string) => {
 }
 
 async function show(channel: Channel) {
-	const { body } = await rest<any[]>('get', {
+	const { body } = await lib.modules.rest<any[]>('get', {
 		url: `/channels/${channel.id}/messages`,
 		query: { limit: 100 },
 	})
 	const links = linksIn(body ?? [])
 	if (!links.length) {
-		toast('No links in the last 100 messages')
+		lib.ui.toast('No links in the last 100 messages')
 		return
 	}
 
-	choose(
+	lib.ui.choose(
 		'link-drawer',
 		'Recent links',
 		links.map(link => ({
 			label: `${short(link.url)} · ${link.name}`,
 			onPress: () =>
-				alert('link-open', 'Open this link?', link.url, [
+				lib.ui.alert('link-open', 'Open this link?', link.url, [
 					{ text: 'Open', variant: 'primary', onPress: () => Linking.openURL(link.url) },
-					{ text: 'Copy', onPress: () => copy(link.url, 'Copied link') },
+					{ text: 'Copy', onPress: () => lib.ui.copy(link.url, 'Copied link') },
 					{ text: 'Close' },
 				]),
 		})),
@@ -73,11 +72,12 @@ async function show(channel: Channel) {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		const onError = (error: string) => plugin.reportError(error)
 
 		cleanup(
-			registerCommands(
+			lib.commands.registerCommands(
 				[
 					{
 						name: 'links',

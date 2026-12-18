@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.media-lock",
 	"name": "Media Lock",
-	"description": "Mutes your mic and turns your camera off when you join a call, so you choose when to switch them on.",
+	"description": "Mutes your mic and turns your camera off when you join a call.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.3",
+	"version": "1.0.4",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

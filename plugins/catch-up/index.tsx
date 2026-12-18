@@ -6,24 +6,10 @@ import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, Image, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { findByProps, messageActions, openChannel, rest } from '../../shared/modules'
-import { read, settingsPage } from '../../shared/settings'
-import {
-	byId,
-	ChannelStore,
-	DM,
-	GROUP_DM,
-	GuildStore,
-	RelationshipStore,
-	storeNamed,
-	UserStore,
-} from '../../shared/stores'
-import type { Channel } from '../../shared/stores'
-import { nameOf, textOf } from '../../shared/text'
-import { toast } from '../../shared/ui'
-import { addToYouBar, useBarHeight, useStores } from '../../shared/youbar'
 import type { JsonStorage } from '@valenced/json-storage'
 import type { ComponentProps, ComponentType, ReactNode } from 'react'
+import type { Channel } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -72,6 +58,7 @@ interface Session {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { pings: true }
 const STORES = ['ReadStateStore', 'UserGuildSettingsStore', 'PrivateChannelSortStore']
 const FETCH = 30
@@ -99,34 +86,34 @@ const AnimatedView = Animated.View
 // Functions
 function pingedChannels(state: any): Iterable<string> {
 	if (state.getMentionChannelIds) return state.getMentionChannelIds()
-	const counts = storeNamed('GuildReadStateStore')
-	return Object.keys(GuildStore().getGuilds())
+	const counts = lib.stores.storeNamed('GuildReadStateStore')
+	return Object.keys(lib.stores.GuildStore().getGuilds())
 		.filter(guildId => counts?.getMentionCount?.(guildId) !== 0)
 		.flatMap(guildId => {
-			const channels = storeNamed('GuildChannelStore')?.getChannels?.(guildId)
+			const channels = lib.stores.storeNamed('GuildChannelStore')?.getChannels?.(guildId)
 			return [...(channels?.SELECTABLE ?? []), ...(channels?.VOCAL ?? [])].map(entry => entry.channel.id as string)
 		})
 }
 
 function unreadChats(pings: boolean) {
-	const state = storeNamed('ReadStateStore')
+	const state = lib.stores.storeNamed('ReadStateStore')
 	if (!state) return []
-	const settings = storeNamed('UserGuildSettingsStore')
-	const dms: string[] = storeNamed('PrivateChannelSortStore')?.getPrivateChannelIds?.() ?? []
+	const settings = lib.stores.storeNamed('UserGuildSettingsStore')
+	const dms: string[] = lib.stores.storeNamed('PrivateChannelSortStore')?.getPrivateChannelIds?.() ?? []
 	const chats: Chat[] = []
 
 	for (const channelId of new Set([...dms, ...(pings ? pingedChannels(state) : [])])) {
-		const channel = ChannelStore().getChannel(channelId)
+		const channel = lib.stores.ChannelStore().getChannel(channelId)
 		if (!channel) continue
-		const dm = channel.type === DM || channel.type === GROUP_DM
+		const dm = channel.type === lib.stores.DM || channel.type === lib.stores.GROUP_DM
 		const mentions: number = state.getMentionCount?.(channelId) ?? 0
 
 		if (dm) {
 			if (!mentions && !(state.hasUnread?.(channelId) && !settings?.isChannelMuted?.(null, channelId))) continue
-			const other = channel.type === DM ? (channel.recipients?.[0] ?? '') : ''
-			const user = UserStore().getUser(other) as { bot?: boolean; system?: boolean } | undefined
+			const other = channel.type === lib.stores.DM ? (channel.recipients?.[0] ?? '') : ''
+			const user = lib.stores.UserStore().getUser(other) as { bot?: boolean; system?: boolean } | undefined
 			if (user?.bot || user?.system) continue
-			if (RelationshipStore().isBlocked(other) || (RelationshipStore() as any).isIgnored?.(other)) continue
+			if (lib.stores.RelationshipStore().isBlocked(other) || (lib.stores.RelationshipStore() as any).isIgnored?.(other)) continue
 		} else if (!pings || !channel.guild_id || !mentions) continue
 
 		const last: string = state.lastMessageId?.(channelId) ?? (channel as any).lastMessageId ?? '0'
@@ -134,11 +121,11 @@ function unreadChats(pings: boolean) {
 		chats.push({ channelId, guildId: channel.guild_id, dm, last })
 	}
 
-	return chats.sort((a, b) => Number(b.dm) - Number(a.dm) || byId(b.last, a.last))
+	return chats.sort((a, b) => Number(b.dm) - Number(a.dm) || lib.stores.byId(b.last, a.last))
 }
 
 async function findPing(session: Session, chat: Chat, acked?: string) {
-	session.mentions ??= rest<any[]>('get', {
+	session.mentions ??= lib.modules.rest<any[]>('get', {
 		url: '/users/@me/mentions',
 		query: { limit: 50, roles: 'true', everyone: 'true' },
 	}).then(
@@ -146,23 +133,23 @@ async function findPing(session: Session, chat: Chat, acked?: string) {
 		() => [],
 	)
 	const mentions = await session.mentions
-	return mentions.find(message => message.channel_id === chat.channelId && (!acked || byId(message.id, acked) > 0))
+	return mentions.find(message => message.channel_id === chat.channelId && (!acked || lib.stores.byId(message.id, acked) > 0))
 		?.id as string | undefined
 }
 
 async function load(session: Session, chat: Chat): Promise<Loaded> {
-	const acked: string | undefined = storeNamed('ReadStateStore')?.ackMessageId?.(chat.channelId) ?? undefined
+	const acked: string | undefined = lib.stores.storeNamed('ReadStateStore')?.ackMessageId?.(chat.channelId) ?? undefined
 	const ping = chat.dm ? undefined : await findPing(session, chat, acked)
-	const { body } = await rest<any[]>('get', {
+	const { body } = await lib.modules.rest<any[]>('get', {
 		url: `/channels/${chat.channelId}/messages`,
 		query: ping ? { around: ping, limit: AROUND } : { limit: FETCH },
 	})
 	const all = [...(body ?? [])]
-		.filter(message => !RelationshipStore().isBlocked(message.author?.id))
-		.sort((a, b) => byId(a.id, b.id))
+		.filter(message => !lib.stores.RelationshipStore().isBlocked(message.author?.id))
+		.sort((a, b) => lib.stores.byId(a.id, b.id))
 	if (ping) return { messages: all, earlier: 0, more: false, ping }
 
-	const unread = acked ? all.filter(message => byId(message.id, acked) > 0) : []
+	const unread = acked ? all.filter(message => lib.stores.byId(message.id, acked) > 0) : []
 	const shown = unread.length ? unread : all.slice(-RECENT)
 	return {
 		messages: shown.slice(-SHOWN),
@@ -189,7 +176,7 @@ function loadedFor(session: Session, chat: Chat) {
 
 function newest(session: Session, chat: Chat) {
 	return (loadedFor(session, chat)?.messages ?? []).reduce<string>(
-		(last, message) => (byId(message.id, last) > 0 ? message.id : last),
+		(last, message) => (lib.stores.byId(message.id, last) > 0 ? message.id : last),
 		chat.last,
 	)
 }
@@ -254,7 +241,7 @@ function undo(session: Session) {
 }
 
 async function send(chat: Chat, content: string, ping?: string) {
-	const actions = messageActions()
+	const actions = lib.modules.messageActions()
 	if (!actions) return false
 
 	let failed = false
@@ -286,7 +273,7 @@ async function reply(session: Session) {
 	session.sending = false
 	if (!sent) {
 		session.update()
-		return toast('Could not send your reply')
+		return lib.ui.toast('Could not send your reply')
 	}
 
 	flush(session)
@@ -299,13 +286,13 @@ async function reply(session: Session) {
 function jump(session: Session, chat: Chat) {
 	flush(session)
 	ActionSheetActionCreators.hideActionSheet()
-	openChannel(chat.channelId, chat.guildId, loadedFor(session, chat)?.ping)
+	lib.modules.openChannel(chat.channelId, chat.guildId, loadedFor(session, chat)?.ping)
 }
 
 function describe(chat: Chat) {
-	const channel = ChannelStore().getChannel(chat.channelId) as (Channel & { icon?: string | null }) | undefined
+	const channel = lib.stores.ChannelStore().getChannel(chat.channelId) as (Channel & { icon?: string | null }) | undefined
 	if (chat.guildId) {
-		const guild = GuildStore().getGuild(chat.guildId) as any
+		const guild = lib.stores.GuildStore().getGuild(chat.guildId) as any
 		const name: string = guild?.name ?? 'Server'
 		return {
 			title: `#${channel?.name ?? 'unknown'}`,
@@ -318,9 +305,9 @@ function describe(chat: Chat) {
 	}
 
 	const recipients = channel?.recipients ?? []
-	const names = recipients.map(id => nameOf(id)).join(', ')
-	const avatar = (UserStore().getUser(recipients[0]!) as any)?.getAvatarURL?.(undefined, 96) as string | undefined
-	if (channel?.type === GROUP_DM) {
+	const names = recipients.map(id => lib.text.nameOf(id)).join(', ')
+	const avatar = (lib.stores.UserStore().getUser(recipients[0]!) as any)?.getAvatarURL?.(undefined, 96) as string | undefined
+	if (channel?.type === lib.stores.GROUP_DM) {
 		const title = channel.name || names
 		return {
 			title,
@@ -334,9 +321,9 @@ function describe(chat: Chat) {
 
 function canReply(chat: Chat) {
 	if (!chat.guildId) return true
-	const channel = ChannelStore().getChannel(chat.channelId) as any
+	const channel = lib.stores.ChannelStore().getChannel(chat.channelId) as any
 	const permission = BigInt(channel?.isThread?.() ? SEND_IN_THREAD : SEND)
-	return storeNamed('PermissionStore')?.can?.(permission, channel) !== false
+	return lib.stores.storeNamed('PermissionStore')?.can?.(permission, channel) !== false
 }
 
 function Message({
@@ -357,14 +344,14 @@ function Message({
 	const { Text } = Design
 	const forwarded = (message.message_snapshots ?? message.messageSnapshots)?.[0]?.message
 	const source = forwarded ?? message
-	const markup = findByProps<Markup>('parse', 'parseTopic', 'parseInlineReply')
+	const markup = lib.modules.findByProps<Markup>('parse', 'parseTopic', 'parseInlineReply')
 	const format = (content: string) => {
 		const known = content.replace(/<@!?(\d+)>/g, (tag, id: string) =>
-			UserStore().getUser(id) ? tag : `@${nameOf(id, chat.guildId, source.mentions?.find((user: any) => user.id === id))}`,
+			lib.stores.UserStore().getUser(id) ? tag : `@${lib.text.nameOf(id, chat.guildId, source.mentions?.find((user: any) => user.id === id))}`,
 		)
 		return markup
 			? markup.parse(known, false, { channelId: chat.channelId, allowLinks: true })
-			: textOf({ content: known }, chat.guildId).replace(/\|\|[\s\S]+?\|\|/g, '(spoiler)')
+			: lib.text.textOf({ content: known }, chat.guildId).replace(/\|\|[\s\S]+?\|\|/g, '(spoiler)')
 	}
 
 	const texts: string[] = source.content ? [source.content] : []
@@ -416,17 +403,17 @@ function Message({
 	return (
 		<View style={[{ marginTop: 6, gap: 4 }, ping && { borderLeftWidth: 3, borderLeftColor: '#5865f2', paddingLeft: 8 }]}>
 			{named && (
-				<Text variant="text-xs/semibold" color="text-muted">
-					{nameOf(author?.id, chat.guildId, author)}
+				<Text variant="body-xs/semibold" color="text-muted">
+					{lib.text.nameOf(author?.id, chat.guildId, author)}
 				</Text>
 			)}
 			{forwarded && (
-				<Text variant="text-xs/medium" color="text-muted">
+				<Text variant="body-xs/medium" color="text-muted">
 					Forwarded
 				</Text>
 			)}
 			{texts.map((text, index) => (
-				<Text key={`text${index}`} variant="text-md/normal" numberOfLines={8}>
+				<Text key={`text${index}`} variant="body-md/normal" numberOfLines={8}>
 					{format(text)}
 				</Text>
 			))}
@@ -440,16 +427,16 @@ function Message({
 						borderLeftColor: embed.color != null ? `#${embed.color.toString(16).padStart(6, '0')}` : '#4e5058',
 					}}
 				>
-					{!!embed.title && <Text variant="text-sm/semibold">{format(embed.title)}</Text>}
+					{!!embed.title && <Text variant="body-sm/semibold">{format(embed.title)}</Text>}
 					{!!embed.description && (
-						<Text variant="text-sm/normal" numberOfLines={8}>
+						<Text variant="body-sm/normal" numberOfLines={8}>
 							{format(embed.description)}
 						</Text>
 					)}
 					{(embed.fields ?? []).map((field: { name: string; value: string }, at: number) => (
 						<View key={`field${at}`}>
-							<Text variant="text-xs/semibold">{format(field.name)}</Text>
-							<Text variant="text-sm/normal">{format(field.value)}</Text>
+							<Text variant="body-xs/semibold">{format(field.name)}</Text>
+							<Text variant="body-sm/normal">{format(field.value)}</Text>
 						</View>
 					))}
 				</View>
@@ -481,7 +468,7 @@ function Message({
 					)
 				})}
 			{!!notes.length && (
-				<Text variant="text-sm/normal" color="text-muted">
+				<Text variant="body-sm/normal" color="text-muted">
 					{notes.join('\n')}
 				</Text>
 			)}
@@ -503,7 +490,7 @@ function Messages({ loaded, chat, open }: { loaded: Loaded; chat: Chat; open(): 
 			onContentSizeChange={() => !loaded.ping && scroll.current?.scrollToEnd({ animated: false })}
 		>
 			{loaded.earlier > 0 && (
-				<Text variant="text-xs/medium" color="text-muted">
+				<Text variant="body-xs/medium" color="text-muted">
 					{`${loaded.earlier}${loaded.more ? '+' : ''} earlier unread`}
 				</Text>
 			)}
@@ -555,7 +542,7 @@ function Card({ session, chat }: { session: Session; chat: Chat }) {
 				}),
 			}}
 		>
-			<Text variant="text-md/bold" color="text-brand">
+			<Text variant="body-md/semibold" color="text-brand">
 				{text}
 			</Text>
 		</AnimatedView>
@@ -571,16 +558,16 @@ function Card({ session, chat }: { session: Session; chat: Chat }) {
 						<View
 							style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#4e5058' }}
 						>
-							<Text variant="text-md/semibold" style={{ color: '#ffffff' }}>
+							<Text variant="body-md/semibold" style={{ color: '#ffffff' }}>
 								{letters}
 							</Text>
 						</View>
 					)}
 					<View style={{ flex: 1 }}>
-						<Text variant="text-md/semibold" numberOfLines={1}>
+						<Text variant="body-md/semibold" numberOfLines={1}>
 							{title}
 						</Text>
-						<Text variant="text-xs/medium" color="text-muted" numberOfLines={1}>
+						<Text variant="body-xs/medium" color="text-muted" numberOfLines={1}>
 							{subtitle}
 						</Text>
 					</View>
@@ -589,7 +576,7 @@ function Card({ session, chat }: { session: Session; chat: Chat }) {
 					<Messages loaded={loaded} chat={chat} open={() => jump(session, chat)} />
 				) : loaded === 'failed' ? (
 					<View style={{ gap: 8, marginTop: 8 }}>
-						<Text variant="text-sm/normal">Could not load these messages.</Text>
+						<Text variant="body-sm/normal">Could not load these messages.</Text>
 						<Button
 							size="sm"
 							variant="secondary"
@@ -643,8 +630,8 @@ function Stack({ session }: { session: Session }) {
 		return (
 			<ActionSheet>
 				<View style={{ padding: 24, gap: 12, alignItems: 'center' }}>
-					<Text variant="heading-lg/bold">All caught up</Text>
-					<Text variant="text-sm/normal" color="text-muted">
+					<Text variant="heading-lg/semibold">All caught up</Text>
+					<Text variant="body-sm/normal" color="text-muted">
 						{summary}
 					</Text>
 					{back}
@@ -658,9 +645,9 @@ function Stack({ session }: { session: Session }) {
 		<ActionSheet startExpanded>
 			<View style={{ padding: 16, gap: 12 }}>
 				<View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 }}>
-					<Text variant="heading-lg/bold">Catch Up</Text>
+					<Text variant="heading-lg/semibold">Catch Up</Text>
 					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-						<Text variant="text-sm/medium" color="text-muted">
+						<Text variant="body-sm/medium" color="text-muted">
 							{`${session.chats.length - session.at} left`}
 						</Text>
 						{back}
@@ -704,7 +691,7 @@ function Stack({ session }: { session: Session }) {
 						/>
 					</View>
 				</View>
-				<Text variant="text-xs/medium" color="text-muted" style={{ textAlign: 'center' }}>
+				<Text variant="body-xs/medium" color="text-muted" style={{ textAlign: 'center' }}>
 					Swipe right to mark read, left to keep it unread
 				</Text>
 			</View>
@@ -714,7 +701,7 @@ function Stack({ session }: { session: Session }) {
 
 function open(pings: boolean) {
 	const chats = unreadChats(pings)
-	if (!chats.length) return toast("You're all caught up", 'CheckmarkLargeIcon')
+	if (!chats.length) return lib.ui.toast("You're all caught up", 'CheckmarkLargeIcon')
 
 	const session: Session = {
 		chats,
@@ -742,9 +729,9 @@ function Floating({ storage }: { storage: JsonStorage<Settings> }) {
 		Omit<ComponentProps<typeof Design.IconButton>, 'icon'> & { icon: ReactNode }
 	>
 	storage.use()
-	useStores(STORES)
-	const height = useBarHeight()
-	const { pings } = read(storage, defaults)
+	lib.youbar.useStores(STORES)
+	const height = lib.youbar.useBarHeight()
+	const { pings } = lib.settings.read(storage, defaults)
 	const count = unreadChats(pings).length
 	if (!count) return null
 
@@ -774,7 +761,7 @@ function Floating({ storage }: { storage: JsonStorage<Settings> }) {
 						backgroundColor: '#da373c',
 					}}
 				>
-					<Text variant="text-xs/bold" style={{ color: '#ffffff' }}>
+					<Text variant="body-xs/semibold" style={{ color: '#ffffff' }}>
 						{count > 99 ? '99+' : count}
 					</Text>
 				</View>
@@ -786,10 +773,11 @@ function Floating({ storage }: { storage: JsonStorage<Settings> }) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
-		cleanup(addToYouBar('catch-up', <Floating key="catch-up" storage={jsonStorage} />))
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
+		cleanup(lib.youbar.addToYouBar('catch-up', <Floating key="catch-up" storage={jsonStorage} />))
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[
 			{
@@ -802,5 +790,5 @@ export default plugin<{ jsonStorage: Settings }>({
 			const { Button } = Design
 			return <Button size="md" variant="primary" text="Open Catch Up" onPress={() => open(values.pings)} />
 		},
-	),
+	)(props),
 })

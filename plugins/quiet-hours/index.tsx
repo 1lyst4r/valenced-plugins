@@ -1,9 +1,7 @@
 // Imports
 import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
-import { findByProps } from '../../shared/modules'
-import { read, settingsPage, write } from '../../shared/settings'
-import { GuildStore } from '../../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -14,6 +12,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { from: '23:00', to: '07:00', guilds: [], muted: [] }
 
 // Functions
@@ -35,11 +34,12 @@ function isQuiet({ from, to }: Settings) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		let stopped = false
 
 		const setMuted = (guildId: string, muted: boolean) => {
-			const actions = findByProps<{
+			const actions = lib.modules.findByProps<{
 				updateGuildNotificationSettings(guildId: string, settings: { muted: boolean }): unknown
 			}>('updateGuildNotificationSettings')
 			actions?.updateGuildNotificationSettings(guildId, { muted })
@@ -48,7 +48,7 @@ export default plugin<{ jsonStorage: Settings }>({
 
 		const apply = () => {
 			if (!jsonStorage.loaded) return
-			const settings = read(jsonStorage, defaults)
+			const settings = lib.settings.read(jsonStorage, defaults)
 			const GuildSettings = (Stores as unknown as Record<string, { isMuted(guildId: string): boolean }>)
 				.UserGuildSettingsStore
 			if (!GuildSettings) return
@@ -68,7 +68,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				muted.delete(guildId)
 				changed = true
 			}
-			if (changed) write(jsonStorage, defaults, { muted: [...muted] })
+			if (changed) lib.settings.write(jsonStorage, defaults, { muted: [...muted] })
 		}
 
 		const tick = () => {
@@ -80,12 +80,12 @@ export default plugin<{ jsonStorage: Settings }>({
 		cleanup(() => {
 			stopped = true
 			if (!jsonStorage.loaded) return
-			const { muted } = read(jsonStorage, defaults)
+			const { muted } = lib.settings.read(jsonStorage, defaults)
 			const left = muted.filter(guildId => !setMuted(guildId, false))
-			if (left.length !== muted.length) write(jsonStorage, defaults, { muted: left })
+			if (left.length !== muted.length) lib.settings.write(jsonStorage, defaults, { muted: left })
 		})
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[
 			{ type: 'note', text: 'Mutes the servers you pick during these hours while Discord is open. Servers you muted yourself stay muted.' },
@@ -97,13 +97,13 @@ export default plugin<{ jsonStorage: Settings }>({
 			const { TableRowGroup, TableSwitchRow } = Design
 			return (
 				<TableRowGroup title="Servers">
-					{Object.values(GuildStore().getGuilds()).map(guild => (
+					{Object.values(lib.stores.GuildStore().getGuilds()).map(guild => (
 						<TableSwitchRow
 							key={guild.id}
 							label={guild.name}
 							value={values.guilds.includes(guild.id)}
 							onValueChange={enabled =>
-								write(storage, defaults, {
+								lib.settings.write(storage, defaults, {
 									guilds: enabled
 										? [...values.guilds, guild.id]
 										: values.guilds.filter(id => id !== guild.id),
@@ -114,5 +114,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

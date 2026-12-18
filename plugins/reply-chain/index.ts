@@ -1,11 +1,9 @@
 // Imports
-import { openChannel, rest } from '../../shared/modules'
-import { addMessageActions } from '../../shared/sheet'
-import { MessageStore } from '../../shared/stores'
-import { alert } from '../../shared/ui'
-import type { Channel } from '../../shared/stores'
+import type { Channel } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Variables
+let lib: SharedApi
 const DEPTH = 15
 const SIZE = 30
 const FORWARD = 1
@@ -21,16 +19,16 @@ function parentOf(message: any) {
 }
 
 const loaded = (channelId: string): any[] =>
-	MessageStore().getMessages(channelId)?.toArray() ?? []
+	lib.stores.MessageStore().getMessages(channelId)?.toArray() ?? []
 
 const order = (a: { id: string }, b: { id: string }) =>
 	a.id.length - b.id.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
 async function find(channelId: string, id: string): Promise<any> {
-	const cached = MessageStore().getMessage(channelId, id)
+	const cached = lib.stores.MessageStore().getMessage(channelId, id)
 	if (cached) return cached
 	try {
-		const { body } = await rest<any[]>('get', {
+		const { body } = await lib.modules.rest<any[]>('get', {
 			url: `/channels/${channelId}/messages`,
 			query: { around: id, limit: 1 },
 		})
@@ -84,11 +82,11 @@ async function show(message: any, channel: Channel) {
 	const lines = chain.map(entry => line(entry, message.id))
 	if (missing) lines.unshift('(an earlier message was deleted or could not be loaded)')
 
-	alert('reply-chain', 'Reply chain', lines.join('\n\n'), [
+	lib.ui.alert('reply-chain', 'Reply chain', lines.join('\n\n'), [
 		{
 			text: 'Jump to start',
 			variant: 'primary',
-			onPress: () => openChannel(channel.id, channel.guild_id, chain[0].id),
+			onPress: () => lib.modules.openChannel(channel.id, channel.guild_id, chain[0].id),
 		},
 		{ text: 'Close' },
 	])
@@ -96,9 +94,10 @@ async function show(message: any, channel: Channel) {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		cleanup(
-			addMessageActions(
+			lib.sheet.addMessageActions(
 				({ message, channel }) => {
 					const related =
 						parentOf(message) ||

@@ -23,12 +23,8 @@ import {
 	View,
 } from 'react-native'
 import type { ImageSourcePropType } from 'react-native'
-import { onModule } from '../../shared/dmrow'
-import { findByProps, rest } from '../../shared/modules'
-import { safeInstead } from '../../shared/patch'
-import { ChannelStore, GuildStore, SelectedChannelStore, storeNamed, UserStore } from '../../shared/stores'
-import type { Channel } from '../../shared/stores'
-import { toast } from '../../shared/ui'
+import type { Channel } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Anchor {
@@ -126,6 +122,7 @@ interface Row {
 type Tab = 'gif' | 'sticker' | 'emoji'
 
 // Variables
+let lib: SharedApi
 const BUTTON = 'modules/chat_input/native/accessories/ChatInputExpressionButton.tsx'
 const TOASTS = 'modules/toast/native/AppToastContainer.tsx'
 const EMOJI_UTILS = 'utils/EmojiUtils.tsx'
@@ -194,21 +191,21 @@ function close() {
 }
 
 const chatInput = (channelId: string) =>
-	(inputs ??= findByProps<ChatInputs>('getBestActiveInputForChannelId'))?.getBestActiveInputForChannelId(channelId)
+	(inputs ??= lib.modules.findByProps<ChatInputs>('getBestActiveInputForChannelId'))?.getBestActiveInputForChannelId(channelId)
 
 function send(use: (input: ChatInput) => void) {
 	const input = shown && chatInput(shown.channelId)
 	if (input) use(input)
-	else toast("Couldn't find the chat box")
+	else lib.ui.toast("Couldn't find the chat box")
 	close()
 }
 
-const locale = () => (storeNamed('LocaleStore')?.locale as string | undefined) ?? 'en-US'
+const locale = () => (lib.stores.storeNamed('LocaleStore')?.locale as string | undefined) ?? 'en-US'
 
 function loadTiles() {
 	if (tiles) return
 	tiles = []
-	rest<{ categories: Tile[]; gifs: Gif[] }>('get', { url: '/gifs/trending', query: { media_format: GIF_FORMAT, locale: locale() } })
+	lib.modules.rest<{ categories: Tile[]; gifs: Gif[] }>('get', { url: '/gifs/trending', query: { media_format: GIF_FORMAT, locale: locale() } })
 		.then(({ body }) => {
 			const preview = body.gifs?.[0]
 			tiles = [
@@ -219,14 +216,14 @@ function loadTiles() {
 		})
 		.catch(() => {
 			tiles = undefined
-			toast("Couldn't load GIFs")
+			lib.ui.toast("Couldn't load GIFs")
 		})
 }
 
 function loadGifs(key: string, url: string, query: Record<string, string | number>) {
 	if (gifs.has(key)) return
 	gifs.set(key, [])
-	rest<any[]>('get', { url, query: { ...query, media_format: GIF_FORMAT, locale: locale(), limit: 50 } })
+	lib.modules.rest<any[]>('get', { url, query: { ...query, media_format: GIF_FORMAT, locale: locale(), limit: 50 } })
 		.then(({ body }) => {
 			gifs.set(
 				key,
@@ -236,12 +233,12 @@ function loadGifs(key: string, url: string, query: Record<string, string | numbe
 		})
 		.catch(() => {
 			gifs.delete(key)
-			toast("Couldn't load GIFs")
+			lib.ui.toast("Couldn't load GIFs")
 		})
 }
 
 function open(anchor: Anchor | null) {
-	const channelId = SelectedChannelStore().getChannelId()
+	const channelId = lib.stores.SelectedChannelStore().getChannelId()
 	if (!anchor?.measureInWindow || !channelId || !chatInput(channelId)) return false
 	if (shown) close()
 	else {
@@ -249,7 +246,7 @@ function open(anchor: Anchor | null) {
 		shown = { key: Date.now(), channelId, anchor }
 		refresh()
 		loadTiles()
-		storeNamed('StickersStore')?.getAllGuildStickers()
+		lib.stores.storeNamed('StickersStore')?.getAllGuildStickers()
 	}
 	return true
 }
@@ -264,23 +261,23 @@ const preview = (src: string) =>
 	/\.(mp4|webm)(\?|$)/.test(src) ? src.replace('AAAPo/', 'AAAAM/').replace(/\.(mp4|webm)/, '.gif') : src
 
 const guildName = (guildId?: string | null) =>
-	guildId ? (GuildStore().getGuild(guildId) as { name?: string } | undefined)?.name : undefined
+	guildId ? (lib.stores.GuildStore().getGuild(guildId) as { name?: string } | undefined)?.name : undefined
 
 function sortGuilds(ids: string[], current?: string) {
-	const order: string[] = storeNamed('SortedGuildStore')?.getFlattenedGuildIds?.() ?? []
+	const order: string[] = lib.stores.storeNamed('SortedGuildStore')?.getFlattenedGuildIds?.() ?? []
 	const rank = new Map(order.map((id, index) => [id, index]))
 	const place = (id: string) => (id === current ? -1 : rank.get(id) ?? order.length)
 	return [...ids].sort((a, b) => place(a) - place(b))
 }
 
 function guildIcon(guildId: string, style: Record<string, any>) {
-	const guild = GuildStore().getGuild(guildId) as { name?: string; icon?: string } | undefined
+	const guild = lib.stores.GuildStore().getGuild(guildId) as { name?: string; icon?: string } | undefined
 	if (guild?.icon)
 		return <Image source={{ uri: `https://cdn.discordapp.com/icons/${guildId}/${guild.icon}.png?size=64` }} style={style.guild} fadeDuration={0} />
 	const letters = (guild?.name ?? '?').split(/\s+/).map(word => word[0]).join('').slice(0, 3)
 	return (
 		<View style={style.guild}>
-			<Design.Text variant="text-xs/bold" color="text-default">
+			<Design.Text variant="body-xs/semibold" color="text-default">
 				{letters}
 			</Design.Text>
 		</View>
@@ -292,7 +289,7 @@ function Icon({ name, fallback }: { name: string; fallback: string }) {
 	const Found = icons.get(name)
 	if (Found) return <Found size="xs" />
 	return (
-		<Design.Text variant="text-sm/bold" color="text-muted">
+		<Design.Text variant="body-sm/semibold" color="text-muted">
 			{fallback}
 		</Design.Text>
 	)
@@ -332,7 +329,7 @@ function unicode() {
 }
 
 function emojiSections(channel: Channel, style: Record<string, any>): Section[] {
-	const store = storeNamed('EmojiStore')
+	const store = lib.stores.storeNamed('EmojiStore')
 	const guildId = channel.guild_id ?? undefined
 	const context = store.getDisambiguatedEmojiContext(guildId)
 	const reasons = load(EMOJI_UTILS)?.default?.getEmojiUnavailableReasons
@@ -372,10 +369,10 @@ function emojiSections(channel: Channel, style: Record<string, any>): Section[] 
 }
 
 function stickerSections(channel: Channel, style: Record<string, any>): Section[] {
-	const store = storeNamed('StickersStore')
-	const frecency = storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest
+	const store = lib.stores.storeNamed('StickersStore')
+	const frecency = lib.stores.storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest
 	const sendable = load(SENDABLE)?.isSendableSticker
-	const user = UserStore().getCurrentUser()
+	const user = lib.stores.UserStore().getCurrentUser()
 	const item = (sticker: Sticker): Item => ({
 		key: sticker.id,
 		image: () =>
@@ -527,14 +524,14 @@ const Cell = memo(function Cell({ item, size, inspect }: { item: Item; size: num
 			accessibilityRole="button"
 			accessibilityLabel={item.label}
 			accessibilityState={{ disabled: item.locked }}
-			onPress={() => (item.locked ? toast("You can't use this here") : send(item.use))}
+			onPress={() => (item.locked ? lib.ui.toast("You can't use this here") : send(item.use))}
 			onLongPress={() => inspect(item)}
 			style={({ pressed }) => [style.cell, { width: size, height: size }, pressed && style.pressed, item.locked && style.locked]}
 		>
 			{image ? (
 				<Image source={image} style={{ width: size - 8, height: size - 8 }} resizeMode="contain" fadeDuration={0} />
 			) : (
-				<Design.Text variant="text-xs/medium" color="text-muted" numberOfLines={2}>
+				<Design.Text variant="body-xs/medium" color="text-muted" numberOfLines={2}>
 					{item.label}
 				</Design.Text>
 			)}
@@ -550,11 +547,11 @@ function Footer({ item }: { item?: Item }) {
 		<View style={style.footer}>
 			{image && <Image source={image} style={{ width: 32, height: 32 }} resizeMode="contain" fadeDuration={0} />}
 			<View style={style.names}>
-				<Design.Text variant="text-md/bold" color="text-default" numberOfLines={1}>
+				<Design.Text variant="body-md/semibold" color="text-default" numberOfLines={1}>
 					{item.label}
 				</Design.Text>
 				{item.from && (
-					<Design.Text variant="text-xs/medium" color="text-muted" numberOfLines={1}>
+					<Design.Text variant="body-xs/medium" color="text-muted" numberOfLines={1}>
 						from {item.from}
 					</Design.Text>
 				)}
@@ -562,7 +559,7 @@ function Footer({ item }: { item?: Item }) {
 			{item.popular && (
 				<View style={style.popular}>
 					<Icon name="FireIcon" fallback="" />
-					<Design.Text variant="text-xs/bold" color="text-default" style={{ color: '#ffffff' }}>
+					<Design.Text variant="body-xs/semibold" color="text-default" style={{ color: '#ffffff' }}>
 						POPULAR
 					</Design.Text>
 				</View>
@@ -613,7 +610,7 @@ function Grid({ sections, columns, size, rail }: { sections: Section[]; columns:
 						style={style.head}
 					>
 						{section.icon}
-						<Design.Text variant="text-sm/semibold" color="text-muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+						<Design.Text variant="body-sm/semibold" color="text-muted" numberOfLines={1} style={{ flexShrink: 1 }}>
 							{section.title}
 						</Design.Text>
 						<View style={isClosed && style.closedChevron}>
@@ -628,7 +625,7 @@ function Grid({ sections, columns, size, rail }: { sections: Section[]; columns:
 				<View style={style.fresh}>
 					{cells}
 					<View style={style.tag}>
-						<Design.Text variant="text-xxs/bold" color="text-default" style={{ color: '#ffffff' }}>
+						<Design.Text variant="body-xs/semibold" color="text-default" style={{ color: '#ffffff' }}>
 							✦ NEW
 						</Design.Text>
 					</View>
@@ -643,7 +640,7 @@ function Grid({ sections, columns, size, rail }: { sections: Section[]; columns:
 	if (!sections.length)
 		return (
 			<View style={[style.body, style.empty]}>
-				<Design.Text variant="text-sm/medium" color="text-muted">
+				<Design.Text variant="body-sm/medium" color="text-muted">
 					Nothing found
 				</Design.Text>
 			</View>
@@ -702,7 +699,7 @@ const Emojis = memo(function Emojis({ channel, query, size }: { channel: Channel
 	const style = styles()
 	const sections = useMemo((): Section[] => {
 		if (!query) return emojiSections(channel, style)
-		const found = storeNamed('EmojiStore').searchWithoutFetchingLatest({ channel, query, count: 80, intention: CHAT })
+		const found = lib.stores.storeNamed('EmojiStore').searchWithoutFetchingLatest({ channel, query, count: 80, intention: CHAT })
 		const items = [
 			...((found?.unlocked ?? []) as Emoji[]).map(emoji => emojiItem(emoji)),
 			...((found?.locked ?? []) as Emoji[]).map(emoji => emojiItem(emoji, true)),
@@ -717,7 +714,7 @@ const Stickers = memo(function Stickers({ channel, query, size }: { channel: Cha
 	const [loads, update] = useReducer((count: number) => count + 1, 0)
 
 	useEffect(() => {
-		const store = storeNamed('StickersStore')
+		const store = lib.stores.storeNamed('StickersStore')
 		store?.addChangeListener(update)
 		return () => store?.removeChangeListener(update)
 	}, [])
@@ -753,7 +750,7 @@ const GifCard = memo(function GifCard({ card, width, height }: { card: Card; wid
 			{card.tile && (
 				<View style={style.tileName}>
 					{card.star && <Icon name="StarIcon" fallback="★" />}
-					<Design.Text variant="text-md/bold" color="text-default" style={{ color: '#ffffff' }}>
+					<Design.Text variant="body-md/semibold" color="text-default" style={{ color: '#ffffff' }}>
 						{card.label}
 					</Design.Text>
 				</View>
@@ -776,7 +773,7 @@ const Gifs = memo(function Gifs({ query, setQuery, width }: { query: string; set
 		return () => clearTimeout(timer)
 	}, [query])
 
-	const saved = storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest?.favoriteGifs?.gifs
+	const saved = lib.stores.storeNamed('UserSettingsProtoStore')?.frecencyWithoutFetchingLatest?.favoriteGifs?.gifs
 	const results = view && view.key !== 'favorites' ? gifs.get(view.key) : undefined
 
 	const cards = useMemo((): Card[] => {
@@ -850,7 +847,7 @@ const Gifs = memo(function Gifs({ query, setQuery, width }: { query: string; set
 						style={style.back}
 					>
 						<Icon name="ArrowSmallLeftIcon" fallback="‹" />
-						<Design.Text variant="text-sm/semibold" color="text-default">
+						<Design.Text variant="body-sm/semibold" color="text-default">
 							{view.title}
 						</Design.Text>
 					</Pressable>
@@ -878,7 +875,7 @@ function Popup({ channelId, anchor }: Shown) {
 	const [tab, setTab] = useState<Tab>('emoji')
 	const [query, setQuery] = useState('')
 	const [focused, setFocused] = useState(false)
-	const channel = ChannelStore().getChannel(channelId)
+	const channel = lib.stores.ChannelStore().getChannel(channelId)
 
 	const measure = () => {
 		root.current?.measureInWindow((_x, y, _width, height) => setFrame({ y, height }))
@@ -958,7 +955,7 @@ function Popup({ channelId, anchor }: Shown) {
 								onPress={() => change(key)}
 								style={({ pressed }) => [style.tab, tab === key ? style.tabOn : pressed && style.pressed]}
 							>
-								<Design.Text variant="text-md/semibold" color={tab === key ? 'text-default' : 'text-muted'}>
+								<Design.Text variant="body-md/semibold" color={tab === key ? 'text-default' : 'text-muted'}>
 									{label}
 								</Design.Text>
 							</Pressable>
@@ -1029,7 +1026,8 @@ function Layer() {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		let unpatch: (() => void) | undefined
 		report = error => plugin.reportError(error)
 		const host = (rendered: unknown) => (
@@ -1040,9 +1038,9 @@ export default plugin({
 		)
 
 		cleanup(
-			onModule(BUTTON, module => {
+			lib.dmrow.onModule(BUTTON, module => {
 				if (unpatch || typeof module?.default?.type !== 'function') return
-				unpatch = safeInstead(module.default, 'type', function (this: unknown, args: any[], original: any) {
+				unpatch = lib.patch.safeInstead(module.default, 'type', function (this: unknown, args: any[], original: any) {
 					const [props, ...rest] = args
 					const anchor = useRef<Anchor | null>(null)
 					if (props?.active) return original(...args)
@@ -1060,7 +1058,7 @@ export default plugin({
 					} as never)
 				}) as () => void
 			}),
-			onModule(TOASTS, (module: any) => {
+			lib.dmrow.onModule(TOASTS, (module: any) => {
 				if (typeof module?.default === 'function') cleanup(after(module, 'default', host))
 				else if (typeof module?.default?.type === 'function') cleanup(after(module.default, 'type', host))
 			}),

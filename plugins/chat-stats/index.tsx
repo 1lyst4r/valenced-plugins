@@ -1,10 +1,7 @@
 // Imports
 import { Design } from '@valenced/discord/design'
 import { onFluxEventDispatched } from '@valenced/discord/flux'
-import { registerCommands } from '../../shared/commands'
-import { read, settingsPage, write } from '../../shared/settings'
-import { UserStore } from '../../shared/stores'
-import { alert } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -18,6 +15,7 @@ interface Created {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { days: {}, total: 0 }
 const KEPT = 60
 const EPHEMERAL = 64
@@ -47,40 +45,41 @@ function describe({ days, total }: Settings) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		const seen = new Set<string>()
 
 		cleanup(
 			onFluxEventDispatched<Created>('MESSAGE_CREATE', payload => {
 				const { message, optimistic } = payload
 				if (!jsonStorage.loaded || optimistic || !message || (message.flags ?? 0) & EPHEMERAL) return payload
-				if (message.author?.id !== UserStore().getCurrentUser()?.id || seen.has(message.id)) return payload
+				if (message.author?.id !== lib.stores.UserStore().getCurrentUser()?.id || seen.has(message.id)) return payload
 
 				seen.add(message.id)
 				if (seen.size > 200) seen.delete(seen.values().next().value!)
 
-				const { days, total } = read(jsonStorage, defaults)
+				const { days, total } = lib.settings.read(jsonStorage, defaults)
 				const today = dayKey()
 				const next = { ...days, [today]: (days[today] ?? 0) + 1 }
 				for (const old of Object.keys(next).sort().slice(0, -KEPT)) delete next[old]
-				write(jsonStorage, defaults, { days: next, total: total + 1 })
+				lib.settings.write(jsonStorage, defaults, { days: next, total: total + 1 })
 				return payload
 			}),
-			registerCommands(
+			lib.commands.registerCommands(
 				[
 					{
 						name: 'mystats',
 						description: 'Show how many messages you send',
-						run: () => alert('chat-stats', 'Your messages', describe(read(jsonStorage, defaults))),
+						run: () => lib.ui.alert('chat-stats', 'Your messages', describe(lib.settings.read(jsonStorage, defaults))),
 					},
 				],
 				error => plugin.reportError(error),
 			),
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'Counts messages you send while Discord is running on this phone.' }],
-		({ values }) => <Design.Text variant="text-md/medium">{describe(values)}</Design.Text>,
-	),
+		({ values }) => <Design.Text variant="body-md/medium">{describe(values)}</Design.Text>,
+	)(props),
 })

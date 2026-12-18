@@ -1,9 +1,10 @@
 // Imports
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
-import { safeInstead } from '../../shared/patch'
-import { channelName } from '../../shared/stores'
-import { alert } from '../../shared/ui'
+import type { SharedApi } from '../shared'
+
+// Variables
+let lib: SharedApi
 
 // Types
 interface Stickers {
@@ -12,16 +13,17 @@ interface Stickers {
 
 // Plugin
 export default plugin({
-	start({ cleanup }) {
+	start({ shared, cleanup }) {
+		lib = shared
 		cleanup(
 			getModules(withProps<Stickers>('sendStickers'), module => {
 				cleanup(
-					safeInstead(module, 'sendStickers', function (args, original) {
+					lib.patch.safeInstead(module, 'sendStickers', function (args, original) {
 						return new Promise(resolve => {
-							alert(
+							lib.ui.alert(
 								'confirm-sticker',
 								'Send sticker?',
-								`This will send a sticker to ${channelName(args[0])}.`,
+								`This will send a sticker to ${lib.stores.channelName(args[0])}.`,
 								[
 									{
 										text: 'Send',

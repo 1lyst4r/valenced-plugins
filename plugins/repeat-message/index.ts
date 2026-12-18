@@ -1,13 +1,15 @@
 // Imports
-import { sendText } from '../../shared/modules'
-import { addMessageActions } from '../../shared/sheet'
-import { noPing, UserStore } from '../../shared/stores'
+import type { SharedApi } from '../shared'
+
+// Variables
+let lib: SharedApi
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		cleanup(
-			addMessageActions(
+			lib.sheet.addMessageActions(
 				({ message, channel }) =>
 					message.content
 						? [
@@ -15,9 +17,9 @@ export default plugin({
 									label: 'Send Again',
 									icon: 'RetryIcon',
 									onPress: () =>
-										sendText(
+										lib.modules.sendText(
 											channel.id,
-											message.author.id === UserStore().getCurrentUser()?.id ? message.content : noPing(message.content),
+											message.author.id === lib.stores.UserStore().getCurrentUser()?.id ? message.content : lib.stores.noPing(message.content),
 										),
 								},
 							]

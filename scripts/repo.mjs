@@ -9,7 +9,6 @@ const URL_BASE = 'https://1lyst4r.github.io/valenced-plugins'
 const OUT = 'publish'
 const SOURCE = [
 	'plugins',
-	'shared',
 	'scripts',
 	'types',
 	'package.json',

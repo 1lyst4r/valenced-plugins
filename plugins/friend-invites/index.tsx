@@ -3,8 +3,10 @@ import Page from '@valenced/components/Page'
 import { Design } from '@valenced/discord/design'
 import { useEffect, useState } from 'react'
 import { ScrollView, Share } from 'react-native'
-import { findByProps, rest } from '../../shared/modules'
-import { alert, copy, toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
+
+// Variables
+let lib: SharedApi
 
 // Types
 interface Invite {
@@ -21,23 +23,23 @@ interface FriendInvites {
 }
 
 // Functions
-const module = () => findByProps<FriendInvites>('createFriendInvite', 'getAllFriendInvites')
+const module = () => lib.modules.findByProps<FriendInvites>('createFriendInvite', 'getAllFriendInvites')
 
 const invites: FriendInvites = {
 	async createFriendInvite() {
 		const found = module()
 		if (found) return found.createFriendInvite()
-		return (await rest<Invite>('post', { url: '/users/@me/invites', body: {} })).body
+		return (await lib.modules.rest<Invite>('post', { url: '/users/@me/invites', body: {} })).body
 	},
 	async getAllFriendInvites() {
 		const found = module()
-		const list = found ? await found.getAllFriendInvites() : (await rest<Invite[]>('get', { url: '/users/@me/invites' })).body
+		const list = found ? await found.getAllFriendInvites() : (await lib.modules.rest<Invite[]>('get', { url: '/users/@me/invites' })).body
 		return Array.isArray(list) ? list.filter(invite => invite?.code) : []
 	},
 	async revokeFriendInvites() {
 		const found = module()
 		if (found) return found.revokeFriendInvites()
-		return rest('del', { url: '/users/@me/invites' })
+		return lib.modules.rest('del', { url: '/users/@me/invites' })
 	},
 }
 
@@ -52,14 +54,15 @@ function details(invite: Invite) {
 }
 
 function open(invite: Invite) {
-	alert('friend-invite', link(invite), 'Anyone with this link can send you a friend request.', [
+	lib.ui.alert('friend-invite', link(invite), 'Anyone with this link can send you a friend request.', [
 		{ text: 'Share', variant: 'primary', onPress: () => Share.share({ message: link(invite) }) },
-		{ text: 'Copy', onPress: () => copy(link(invite), 'Invite link copied') },
+		{ text: 'Copy', onPress: () => lib.ui.copy(link(invite), 'Invite link copied') },
 		{ text: 'Close' },
 	])
 }
 
-function FriendInvitesPage() {
+function FriendInvitesPage({ api }: { api: { shared: SharedApi } }) {
+	lib = api.shared
 	const { Button, Stack, TableRow, TableRowGroup, Text } = Design
 	const [list, setList] = useState<Invite[] | null>(null)
 	const [busy, setBusy] = useState(false)
@@ -70,7 +73,7 @@ function FriendInvitesPage() {
 			.then(setList)
 			.catch(() => {
 				setList([])
-				toast('Could not load your invite links')
+				lib.ui.toast('Could not load your invite links')
 			})
 
 	useEffect(() => {
@@ -83,7 +86,7 @@ function FriendInvitesPage() {
 		try {
 			await task()
 		} catch {
-			toast(failed)
+			lib.ui.toast(failed)
 		} finally {
 			setBusy(false)
 			load()
@@ -93,11 +96,11 @@ function FriendInvitesPage() {
 	const create = () =>
 		run(async () => {
 			const invite = await invites.createFriendInvite()
-			copy(link(invite), 'New invite link copied')
+			lib.ui.copy(link(invite), 'New invite link copied')
 		}, 'Could not create an invite link')
 
 	const revoke = () =>
-		alert('friend-revoke', 'Revoke all links?', 'Nobody can use your current links after this.', [
+		lib.ui.alert('friend-revoke', 'Revoke all links?', 'Nobody can use your current links after this.', [
 			{
 				text: 'Revoke',
 				variant: 'destructive',
@@ -112,7 +115,7 @@ function FriendInvitesPage() {
 				<Stack spacing={16}>
 					<Button text="Create invite link" variant="primary" loading={busy} onPress={create} />
 					{list === null ? (
-						<Text variant="text-md/medium">Loading your links...</Text>
+						<Text variant="body-md/medium">Loading your links...</Text>
 					) : list.length ? (
 						<TableRowGroup title="Your invite links">
 							{list.map(invite => (
@@ -125,7 +128,7 @@ function FriendInvitesPage() {
 							))}
 						</TableRowGroup>
 					) : (
-						<Text variant="text-md/medium">You have no invite links.</Text>
+						<Text variant="body-md/medium">You have no invite links.</Text>
 					)}
 					{!!list?.length && <Button text="Revoke all links" variant="destructive" onPress={revoke} />}
 				</Stack>

@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.your-turn",
 	"name": "Your Turn!",
-	"description": "Tells you when slowmode is over, so you know you can post again.",
+	"description": "Tells you when slowmode is over.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

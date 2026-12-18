@@ -2,12 +2,7 @@
 import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
-import { onModule } from '../../shared/dmrow'
-import { addGuildMenuItem } from '../../shared/guildmenu'
-import { safeInstead } from '../../shared/patch'
-import { read, settingsPage, write } from '../../shared/settings'
-import { GuildStore } from '../../shared/stores'
-import { toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -15,6 +10,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { pinned: [] }
 const UTILS = 'modules/emoji_picker/EmojiPickerUtils.tsx'
 const MENU_KEY = 'emoji-pin'
@@ -41,36 +37,37 @@ function reorder(categories: any[], pinned: string[]) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		const cache = new WeakMap<object, { key: string; result: any[] }>()
 		let unpatch: (() => void) | undefined
 
 		const pinItem = (guildId: string) => {
-			const { pinned } = read(jsonStorage, defaults)
+			const { pinned } = lib.settings.read(jsonStorage, defaults)
 			const on = pinned.includes(guildId)
 			return {
 				label: on ? 'Unpin from Emoji Picker' : 'Pin in Emoji Picker',
 				IconComponent: lookupGeneratedIconComponent('PinIcon' as never) ?? undefined,
 				action: () => {
-					const now = read(jsonStorage, defaults).pinned
-					write(jsonStorage, defaults, {
+					const now = lib.settings.read(jsonStorage, defaults).pinned
+					lib.settings.write(jsonStorage, defaults, {
 						pinned: on ? now.filter(id => id !== guildId) : [...now.filter(id => id !== guildId), guildId],
 					})
-					toast(on ? 'Unpinned from the emoji picker' : 'Pinned in the emoji picker')
+					lib.ui.toast(on ? 'Unpinned from the emoji picker' : 'Pinned in the emoji picker')
 				},
 			}
 		}
 
-		cleanup(addGuildMenuItem(MENU_KEY, pinItem))
+		cleanup(lib.guildmenu.addGuildMenuItem(MENU_KEY, pinItem))
 
 		cleanup(
-			onModule(UTILS, (module: any) => {
+			lib.dmrow.onModule(UTILS, (module: any) => {
 				if (unpatch || typeof module?.useEmojiCategories !== 'function') return
-				unpatch = safeInstead(module, 'useEmojiCategories', function (this: unknown, args: any[], original: any) {
+				unpatch = lib.patch.safeInstead(module, 'useEmojiCategories', function (this: unknown, args: any[], original: any) {
 					const categories = Reflect.apply(original, this, args)
 					if (!Array.isArray(categories)) return categories
 
-					const { pinned } = read(jsonStorage, defaults)
+					const { pinned } = lib.settings.read(jsonStorage, defaults)
 					const key = pinned.join()
 					const hit = cache.get(categories)
 					if (hit?.key === key) return hit.result
@@ -82,13 +79,13 @@ export default plugin<{ jsonStorage: Settings }>({
 			() => unpatch?.(),
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'Pinned servers come first in the emoji picker, in the order you pinned them. You can also hold a server in your server list and choose Pin in Emoji Picker. Reopen the picker after changing this.' }],
 		({ storage, values }) => {
 			const { TableRowGroup, TableSwitchRow } = Design
 			const sorted = (Stores as unknown as Record<string, any>).SortedGuildStore
-			const ids: string[] = sorted?.getFlattenedGuildIds?.() ?? Object.keys(GuildStore().getGuilds())
+			const ids: string[] = sorted?.getFlattenedGuildIds?.() ?? Object.keys(lib.stores.GuildStore().getGuilds())
 			const order = [...values.pinned, ...ids.filter(id => !values.pinned.includes(id))]
 
 			return (
@@ -96,10 +93,10 @@ export default plugin<{ jsonStorage: Settings }>({
 					{order.map(id => (
 						<TableSwitchRow
 							key={id}
-							label={GuildStore().getGuild(id)?.name ?? id}
+							label={lib.stores.GuildStore().getGuild(id)?.name ?? id}
 							value={values.pinned.includes(id)}
 							onValueChange={(on: boolean) => {
-								write(storage, defaults, {
+								lib.settings.write(storage, defaults, {
 									pinned: on ? [...values.pinned, id] : values.pinned.filter(other => other !== id),
 								})
 							}}
@@ -108,5 +105,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

@@ -1,11 +1,6 @@
 // Imports
-import { destinations, labelFor, trackRecent } from '../../shared/destinations'
-import { sendText } from '../../shared/modules'
-import { read } from '../../shared/settings'
-import { addMessageActions } from '../../shared/sheet'
-import { channelName, noPing } from '../../shared/stores'
-import { choose, toast } from '../../shared/ui'
-import type { Message } from '../../shared/stores'
+import type { Message } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -13,13 +8,14 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { recent: [] }
 const LIMIT = 2000
 
 // Functions
 const bodyOf = (message: Message) =>
 	[
-		noPing(message.content ?? ''),
+		lib.stores.noPing(message.content ?? ''),
 		...(message.attachments ?? []).map(attachment => attachment.url),
 	]
 		.filter(Boolean)
@@ -28,10 +24,11 @@ const bodyOf = (message: Message) =>
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		cleanup(
-			trackRecent(jsonStorage, defaults),
-			addMessageActions(
+			lib.destinations.trackRecent(jsonStorage, defaults),
+			lib.sheet.addMessageActions(
 				({ message, channel }) => {
 					const body = bodyOf(message)
 					if (!body) return []
@@ -42,23 +39,23 @@ export default plugin<{ jsonStorage: Settings }>({
 							icon: 'SendMessageIcon',
 							onPress() {
 								if (body.length > LIMIT) {
-									toast('Too long to send as one message')
+									lib.ui.toast('Too long to send as one message')
 									return
 								}
 
-								const ids = destinations(channel.id, read(jsonStorage, defaults).recent)
+								const ids = lib.destinations.destinations(channel.id, lib.settings.read(jsonStorage, defaults).recent)
 
-								choose(
+								lib.ui.choose(
 									'clean-forward',
 									'Clean Forward to',
 									ids.map(id => ({
-										label: labelFor(id),
+										label: lib.destinations.labelFor(id),
 										async onPress() {
 											try {
-												await sendText(id, body, false)
-												toast(`Sent to ${channelName(id)}`)
+												await lib.modules.sendText(id, body, false)
+												lib.ui.toast(`Sent to ${lib.stores.channelName(id)}`)
 											} catch (e) {
-												toast('Could not forward the message')
+												lib.ui.toast('Could not forward the message')
 												plugin.reportError(String(e))
 											}
 										},

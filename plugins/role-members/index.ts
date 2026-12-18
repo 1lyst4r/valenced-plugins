@@ -5,10 +5,7 @@ import { getModules } from '@valenced/modules/finders'
 import { withName } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
 import { Linking } from 'react-native'
-import { findByProps, rest } from '../../shared/modules'
-import { addMessageActions } from '../../shared/sheet'
-import { displayName, GuildStore, SelectedChannelStore, ChannelStore, UserStore } from '../../shared/stores'
-import { choose, toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Role {
@@ -21,6 +18,7 @@ interface Pill {
 }
 
 // Variables
+let lib: SharedApi
 const SHOWN = 100
 const PROFILE = 'modules/user_profile/native/showUserProfileActionSheet.tsx'
 
@@ -48,8 +46,8 @@ function openProfile(userId: string, guildId: string) {
 }
 
 function guildFor(roleId: string, hint?: string) {
-	const open = ChannelStore().getChannel(SelectedChannelStore().getChannelId() ?? '')?.guild_id
-	const guilds = [hint, open, ...Object.keys(GuildStore().getGuilds())]
+	const open = lib.stores.ChannelStore().getChannel(lib.stores.SelectedChannelStore().getChannelId() ?? '')?.guild_id
+	const guilds = [hint, open, ...Object.keys(lib.stores.GuildStore().getGuilds())]
 	return guilds.find(guildId => guildId && roleOf(guildId, roleId))
 }
 
@@ -86,13 +84,13 @@ async function showMembers(guildId: string, role: Role) {
 	let partial = false
 
 	try {
-		const { body } = await rest<string[]>('get', {
+		const { body } = await lib.modules.rest<string[]>('get', {
 			url: `/guilds/${guildId}/roles/${role.id}/member-ids`,
 		})
 		ids = (Array.isArray(body) ? body : []).map(String)
-		const missing = ids.slice(0, SHOWN).filter(id => !UserStore().getUser(id))
+		const missing = ids.slice(0, SHOWN).filter(id => !lib.stores.UserStore().getUser(id))
 		if (missing.length) {
-			findByProps<{ requestMembersById(guild: string, ids: string[], presences: boolean): void }>(
+			lib.modules.findByProps<{ requestMembersById(guild: string, ids: string[], presences: boolean): void }>(
 				'requestMembersById',
 			)?.requestMembersById(guildId, missing, false)
 			await new Promise(resolve => setTimeout(resolve, 800))
@@ -103,18 +101,18 @@ async function showMembers(guildId: string, role: Role) {
 	}
 
 	if (!ids.length) {
-		toast(partial ? 'No loaded members have this role' : 'Nobody has this role')
+		lib.ui.toast(partial ? 'No loaded members have this role' : 'Nobody has this role')
 		return
 	}
 
 	const count = ids.length > SHOWN ? `first ${SHOWN} of ${ids.length}` : `${ids.length}`
-	choose(
+	lib.ui.choose(
 		'role-members',
 		`${role.name} (${partial ? 'loaded only: ' : ''}${count})`,
 		ids.slice(0, SHOWN).map(id => {
-			const user = UserStore().getUser(id)
+			const user = lib.stores.UserStore().getUser(id)
 			return {
-				label: user ? `${displayName(user)} (@${user.username})` : id,
+				label: user ? `${lib.stores.displayName(user)} (@${user.username})` : id,
 				onPress: () => openProfile(id, guildId),
 			}
 		}),
@@ -123,7 +121,8 @@ async function showMembers(guildId: string, role: Role) {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		const onError = (error: string) => plugin.reportError(error)
 		let unpatch: (() => void) | undefined
 
@@ -136,7 +135,7 @@ export default plugin({
 				{ returnNamespace: true },
 			),
 			() => unpatch?.(),
-			addMessageActions(({ message, channel }) => {
+			lib.sheet.addMessageActions(({ message, channel }) => {
 				const guildId = channel.guild_id
 				if (!guildId) return []
 				const member = store('GuildMemberStore')?.getMember?.(guildId, message.author.id)
@@ -148,7 +147,7 @@ export default plugin({
 						label: 'Role Members',
 						icon: 'GroupIcon',
 						onPress: () =>
-							choose(
+							lib.ui.choose(
 								'role-pick',
 								'Whose role?',
 								roles.map(role => ({

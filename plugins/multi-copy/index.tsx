@@ -5,17 +5,8 @@ import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-saf
 import { after } from '@valenced/patcher'
 import { useEffect, useReducer } from 'react'
 import { BackHandler, Keyboard, processColor, View } from 'react-native'
-import { destinations, labelFor, trackRecent } from '../../shared/destinations'
-import { onModule } from '../../shared/dmrow'
-import { findByProps } from '../../shared/modules'
-import { onMessageRow, rerender } from '../../shared/rows'
-import { read, settingsPage } from '../../shared/settings'
-import { addMessageActions } from '../../shared/sheet'
-import { byId, channelName, ChannelStore, MessageStore } from '../../shared/stores'
-import { onMessageTap } from '../../shared/taps'
-import { nameOf, textOf } from '../../shared/text'
-import { choose, copy, toast } from '../../shared/ui'
-import type { Message } from '../../shared/stores'
+import type { Message } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -34,6 +25,7 @@ interface Selection {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { names: true, times: false, recent: [] }
 const TOASTS = 'modules/toast/native/AppToastContainer.tsx'
 const COLOR = '#5865f2'
@@ -44,7 +36,7 @@ let back: { remove(): void } | undefined
 let keyboard = 0
 
 // Functions
-const order = (a: Message, b: Message) => byId(a.id, b.id)
+const order = (a: Message, b: Message) => lib.stores.byId(a.id, b.id)
 
 function format(messages: Message[], settings: Settings, guildId?: string | null) {
 	return [...messages]
@@ -52,11 +44,11 @@ function format(messages: Message[], settings: Settings, guildId?: string | null
 		.map(message => {
 			const prefix = [
 				settings.times && `[${new Date(message.timestamp as string).toLocaleString()}]`,
-				settings.names && `${nameOf(message.author.id, guildId, message.author)}:`,
+				settings.names && `${lib.text.nameOf(message.author.id, guildId, message.author)}:`,
 			]
 				.filter(Boolean)
 				.join(' ')
-			const text = textOf(message, guildId) || '(no text)'
+			const text = lib.text.textOf(message, guildId) || '(no text)'
 			return prefix ? `${prefix} ${text}` : text
 		})
 		.join('\n')
@@ -72,7 +64,7 @@ function exit() {
 	selection = undefined
 	back?.remove()
 	back = undefined
-	for (const id of picked.keys()) rerender(channelId, id)
+	for (const id of picked.keys()) lib.rows.rerender(channelId, id)
 	refresh()
 }
 
@@ -83,26 +75,26 @@ function enter(message: Message, channelId: string) {
 		exit()
 		return true
 	})
-	rerender(channelId, message.id)
+	lib.rows.rerender(channelId, message.id)
 	refresh()
-	toast('Tap more messages to add them', 'CopyIcon')
+	lib.ui.toast('Tap more messages to add them', 'CopyIcon')
 }
 
 function toggle(messageId: string) {
 	if (!selection) return
 	const { channelId, picked } = selection
 	if (!picked.delete(messageId)) {
-		const message: Message | undefined = MessageStore().getMessage(channelId, messageId)
+		const message: Message | undefined = lib.stores.MessageStore().getMessage(channelId, messageId)
 		if (!message) return
 		picked.set(messageId, message)
 	}
-	rerender(channelId, messageId)
+	lib.rows.rerender(channelId, messageId)
 	refresh()
 }
 
 async function forward(messages: Message[], channelId: string) {
-	const actions = findByProps<ForwardActions>('sendForward', 'sendForwards')
-	if (!actions) return toast('Forwarding is not available')
+	const actions = lib.modules.findByProps<ForwardActions>('sendForward', 'sendForwards')
+	if (!actions) return lib.ui.toast('Forwarding is not available')
 
 	let sent = 0
 	for (const message of [...messages].sort(order)) {
@@ -113,32 +105,32 @@ async function forward(messages: Message[], channelId: string) {
 	}
 
 	const failed = messages.length - sent
-	toast(
+	lib.ui.toast(
 		failed
 			? `Forwarded ${sent}, ${failed} could not be sent`
-			: `Forwarded ${sent === 1 ? '1 message' : `${sent} messages`} to ${channelName(channelId)}`,
+			: `Forwarded ${sent === 1 ? '1 message' : `${sent} messages`} to ${lib.stores.channelName(channelId)}`,
 	)
 }
 
 function copyPicked(settings: Settings) {
-	if (!selection?.picked.size) return toast('Tap a message first')
+	if (!selection?.picked.size) return lib.ui.toast('Tap a message first')
 	const { channelId, picked } = selection
 	const count = picked.size
-	copy(
-		format([...picked.values()], settings, ChannelStore().getChannel(channelId)?.guild_id),
+	lib.ui.copy(
+		format([...picked.values()], settings, lib.stores.ChannelStore().getChannel(channelId)?.guild_id),
 		count === 1 ? '1 message copied' : `${count} messages copied`,
 	)
 	exit()
 }
 
 function forwardPicked(settings: Settings) {
-	if (!selection?.picked.size) return toast('Tap a message first')
+	if (!selection?.picked.size) return lib.ui.toast('Tap a message first')
 	const messages = [...selection.picked.values()]
-	choose(
+	lib.ui.choose(
 		'multi-forward',
 		'Forward to',
-		destinations(selection.channelId, settings.recent).map(id => ({
-			label: labelFor(id),
+		lib.destinations.destinations(selection.channelId, settings.recent).map(id => ({
+			label: lib.destinations.labelFor(id),
 			onPress() {
 				exit()
 				void forward(messages, id)
@@ -185,8 +177,9 @@ function Bar({ settings }: { settings: () => Settings }) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
-		const settings = () => read(jsonStorage, defaults)
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
+		const settings = () => lib.settings.read(jsonStorage, defaults)
 		const host = (rendered: unknown) => (
 			<>
 				{rendered}
@@ -206,8 +199,8 @@ export default plugin<{ jsonStorage: Settings }>({
 			exit,
 			() => shown.remove(),
 			() => hidden.remove(),
-			trackRecent(jsonStorage, defaults),
-			onModule(TOASTS, (module: any) => {
+			lib.destinations.trackRecent(jsonStorage, defaults),
+			lib.dmrow.onModule(TOASTS, (module: any) => {
 				if (typeof module?.default === 'function') cleanup(after(module, 'default', host))
 				else if (typeof module?.default?.type === 'function') cleanup(after(module.default, 'type', host))
 			}),
@@ -215,8 +208,8 @@ export default plugin<{ jsonStorage: Settings }>({
 				if (selection && payload.channelId !== selection.channelId) exit()
 				return payload
 			}),
-			onMessageTap(toggle),
-			onMessageRow(
+			lib.taps.onMessageTap(toggle),
+			lib.rows.onMessageRow(
 				(message, record, row) => {
 					if (selection?.picked.has(record.id))
 						row.backgroundHighlight = {
@@ -227,7 +220,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				},
 				error => plugin.reportError(error),
 			),
-			addMessageActions(
+			lib.sheet.addMessageActions(
 				({ message, channel }) => [
 					{
 						label: 'Multi Copy',
@@ -239,9 +232,9 @@ export default plugin<{ jsonStorage: Settings }>({
 			),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{ type: 'note', text: 'Hold a message and tap Multi Copy, then tap the others you want in the chat.' },
 		{ type: 'switch', key: 'names', label: 'Include names' },
 		{ type: 'switch', key: 'times', label: 'Include times' },
-	]),
+	])(props),
 })

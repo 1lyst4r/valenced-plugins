@@ -1,10 +1,7 @@
 // Imports
 import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { Design } from '@valenced/discord/design'
-import { addProfileMenuItem } from '../../shared/profilemenu'
-import { read, settingsPage, write } from '../../shared/settings'
-import { GuildStore, storeNamed, UserStore } from '../../shared/stores'
-import { alert, toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 type Entry = [where: string, name: string, at: number]
@@ -14,6 +11,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { people: {} }
 const SHOWN = ''
 const HANDLE = '@'
@@ -38,8 +36,8 @@ function trim(people: Record<string, Entry[]>) {
 }
 
 const current = (userId: string, where: string): string | undefined => {
-	if (where !== SHOWN && where !== HANDLE) return storeNamed('GuildMemberStore')?.getNick?.(where, userId) ?? undefined
-	const user = UserStore().getUser(userId)
+	if (where !== SHOWN && where !== HANDLE) return lib.stores.storeNamed('GuildMemberStore')?.getNick?.(where, userId) ?? undefined
+	const user = lib.stores.UserStore().getUser(userId)
 	return (where === HANDLE ? user?.username : user?.globalName) ?? undefined
 }
 
@@ -48,18 +46,19 @@ const describe = (where: string) =>
 		? 'display name'
 		: where === HANDLE
 			? 'username'
-			: `nickname in ${GuildStore().getGuild(where)?.name ?? 'a server'}`
+			: `nickname in ${lib.stores.GuildStore().getGuild(where)?.name ?? 'a server'}`
 
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		let people: Record<string, Entry[]> | undefined
 		let saving: ReturnType<typeof setTimeout> | undefined
 		let active = true
 
 		const memory = () => {
-			if (!people && jsonStorage.loaded) people = { ...read(jsonStorage, defaults).people }
+			if (!people && jsonStorage.loaded) people = { ...lib.settings.read(jsonStorage, defaults).people }
 			return people
 		}
 
@@ -67,7 +66,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			saving = undefined
 			if (!people) return
 			trim(people)
-			write(jsonStorage, defaults, { people })
+			lib.settings.write(jsonStorage, defaults, { people })
 		}
 
 		const note = (userId: string, where: string, name: unknown) => {
@@ -95,7 +94,7 @@ export default plugin<{ jsonStorage: Settings }>({
 
 		const stored = (userId: string | undefined, guildId?: string) => {
 			if (!userId) return
-			person(UserStore().getUser(userId))
+			person(lib.stores.UserStore().getUser(userId))
 			if (guildId) note(userId, guildId, current(userId, guildId))
 		}
 
@@ -118,7 +117,7 @@ export default plugin<{ jsonStorage: Settings }>({
 
 		const everyone = () => {
 			if (!active) return
-			const friends: string[] = storeNamed('RelationshipStore')?.getFriendIDs?.() ?? []
+			const friends: string[] = lib.stores.storeNamed('RelationshipStore')?.getFriendIDs?.() ?? []
 			for (const id of friends) stored(id)
 		}
 		setTimeout(everyone, DELAY)
@@ -133,7 +132,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				return `${name}\n${describe(where)} · ${now ? 'current' : `last seen ${new Date(at).toLocaleDateString()}`}`
 			})
 
-			alert(
+			lib.ui.alert(
 				'who-is-this',
 				'Who Is This?',
 				lines.join('\n\n') || 'No other names seen yet. Names are remembered from the day you turn this on.',
@@ -160,7 +159,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				for (const update of updates ?? []) if (update.user?.username) seen(update.user)
 			}),
 			listen('CONNECTION_OPEN', () => setTimeout(everyone, DELAY)),
-			addProfileMenuItem('who-is-this', userId => ({ label: 'Who Is This?', action: () => show(userId) })),
+			lib.profilemenu.addProfileMenuItem('who-is-this', userId => ({ label: 'Who Is This?', action: () => show(userId) })),
 			() => {
 				active = false
 				if (saving) {
@@ -171,15 +170,15 @@ export default plugin<{ jsonStorage: Settings }>({
 			},
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'Names you come across are saved on this phone. Open someone’s profile ⋯ menu to see them.' }],
 		({ storage }) => {
 			const { TableRow, TableRowGroup } = Design
 			const clear = () => {
 				if (forget) forget()
-				else write(storage, defaults, { people: {} })
-				toast('Saved names cleared')
+				else lib.settings.write(storage, defaults, { people: {} })
+				lib.ui.toast('Saved names cleared')
 			}
 			return (
 				<TableRowGroup>
@@ -187,5 +186,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

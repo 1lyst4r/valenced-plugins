@@ -2,12 +2,8 @@
 import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { Design } from '@valenced/discord/design'
 import { Stores } from '@valenced/discord/flux'
-import { addToDmHeader, addToDmRow } from '../../shared/dmrow'
-import { rest } from '../../shared/modules'
-import { read, settingsPage, write } from '../../shared/settings'
-import { ChannelStore, displayName, DM, UserStore } from '../../shared/stores'
-import { toast } from '../../shared/ui'
-import type { Message } from '../../shared/stores'
+import type { Message } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Streak {
@@ -23,6 +19,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { streaks: {} }
 const blank: Streak = { name: '', count: 0, last: 0, mine: 0, theirs: 0 }
 const FIRST_CHECK = 12000
@@ -52,7 +49,7 @@ async function history(channelId: string, since?: number) {
 	let before: string | undefined
 	for (let page = 0; page < PAGES; page++) {
 		if (page) await pause()
-		const { body } = await rest<Message[]>('get', {
+		const { body } = await lib.modules.rest<Message[]>('get', {
 			url: `/channels/${channelId}/messages`,
 			query: before ? { limit: LIMIT, before } : { limit: LIMIT },
 		})
@@ -77,38 +74,38 @@ function replay(streak: Streak, messages: Message[], me: string, them: string, p
 }
 
 function dmsToCheck(streaks: Record<string, Streak>) {
-	const channels = ChannelStore() as unknown as { getDMFromUserId?(userId: string): string | undefined }
+	const channels = lib.stores.ChannelStore() as unknown as { getDMFromUserId?(userId: string): string | undefined }
 	const recent: string[] = (Stores as unknown as Record<string, any>).PrivateChannelSortStore?.getPrivateChannelIds?.() ?? []
 	const tracked = Object.entries(streaks)
 		.filter(([, streak]) => streak.count && streak.last >= today() - 7)
 		.map(([userId]) => channels.getDMFromUserId?.(userId))
 	return new Set(
-		[...recent.filter(id => ChannelStore().getChannel(id)?.type === DM).slice(0, CHECKED), ...tracked].filter(
+		[...recent.filter(id => lib.stores.ChannelStore().getChannel(id)?.type === lib.stores.DM).slice(0, CHECKED), ...tracked].filter(
 			(id): id is string => !!id,
 		),
 	)
 }
 
 async function catchUp(storage: any, stopped: () => boolean) {
-	const me = UserStore().getCurrentUser()?.id
+	const me = lib.stores.UserStore().getCurrentUser()?.id
 	if (!me || !storage.loaded) return
 	let failed = 0
 
-	for (const channelId of dmsToCheck(read(storage, defaults).streaks)) {
-		const channel = ChannelStore().getChannel(channelId)
-		const them = channel?.type === DM ? channel.recipients?.[0] : undefined
-		if (!them || UserStore().getUser(them)?.bot) continue
+	for (const channelId of dmsToCheck(lib.settings.read(storage, defaults).streaks)) {
+		const channel = lib.stores.ChannelStore().getChannel(channelId)
+		const them = channel?.type === lib.stores.DM ? channel.recipients?.[0] : undefined
+		if (!them || lib.stores.UserStore().getUser(them)?.bot) continue
 		try {
-			const known = read(storage, defaults).streaks[them]
+			const known = lib.settings.read(storage, defaults).streaks[them]
 			const { messages, partial } = await history(channelId, known?.count ? known.last : undefined)
 			if (stopped()) return
-			const { streaks } = read(storage, defaults)
+			const { streaks } = lib.settings.read(storage, defaults)
 			const before = streaks[them] ?? blank
-			const streak: Streak = { ...before, name: displayName(UserStore().getUser(them)) }
+			const streak: Streak = { ...before, name: lib.stores.displayName(lib.stores.UserStore().getUser(them)) }
 			replay(streak, messages, me, them, partial)
 			streak.mine = Math.max(streak.mine, before.mine)
 			streak.theirs = Math.max(streak.theirs, before.theirs)
-			if (streak.mine || streak.theirs) write(storage, defaults, { streaks: { ...streaks, [them]: streak } })
+			if (streak.mine || streak.theirs) lib.settings.write(storage, defaults, { streaks: { ...streaks, [them]: streak } })
 		} catch {
 			if (++failed >= 3) return
 		}
@@ -123,13 +120,13 @@ function activeStreak(streaks: Record<string, Streak>, userId: string) {
 
 function Flame({ storage, userId, size }: { storage: any; userId: string; size: 'sm' | 'md' }) {
 	storage.use()
-	const streak = activeStreak(read(storage, defaults).streaks, userId)
+	const streak = activeStreak(lib.settings.read(storage, defaults).streaks, userId)
 	if (!streak) return null
 	const waiting = streak.last < today()
 
 	return (
 		<Design.Text
-			variant={size === 'sm' ? 'text-xs/semibold' : 'text-sm/semibold'}
+			variant={size === 'sm' ? 'body-xs/semibold' : 'body-sm/semibold'}
 			color={waiting ? 'text-muted' : 'text-normal'}
 			accessibilityLabel={`${streak.count} day streak${waiting ? ', not kept today yet' : ''}`}
 			style={{ marginHorizontal: 4 }}
@@ -142,10 +139,11 @@ function Flame({ storage, userId, size }: { storage: any; userId: string; size: 
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		const friendIn = (channelId: string) => {
-			const channel = ChannelStore().getChannel(channelId)
-			return channel?.type === DM ? channel.recipients?.[0] : undefined
+			const channel = lib.stores.ChannelStore().getChannel(channelId)
+			return channel?.type === lib.stores.DM ? channel.recipients?.[0] : undefined
 		}
 		const flame = (size: 'sm' | 'md') => (channelId: string) => {
 			const userId = friendIn(channelId)
@@ -160,26 +158,26 @@ export default plugin<{ jsonStorage: Settings }>({
 				stopped = true
 				clearTimeout(timer)
 			},
-			addToDmRow(flame('sm')),
-			addToDmHeader(flame('md')),
+			lib.dmrow.addToDmRow(flame('sm')),
+			lib.dmrow.addToDmHeader(flame('md')),
 			onFluxEventDispatched<{ message?: any; optimistic?: boolean }>('MESSAGE_CREATE', payload => {
 				const { message, optimistic } = payload
 				if (!jsonStorage.loaded || optimistic || !message?.author || message.type === CALL) return payload
-				const channel = ChannelStore().getChannel(message.channel_id)
-				const other = channel?.type === DM ? channel.recipients?.[0] : undefined
-				if (!other || UserStore().getUser(other)?.bot) return payload
+				const channel = lib.stores.ChannelStore().getChannel(message.channel_id)
+				const other = channel?.type === lib.stores.DM ? channel.recipients?.[0] : undefined
+				if (!other || lib.stores.UserStore().getUser(other)?.bot) return payload
 
-				const { streaks } = read(jsonStorage, defaults)
-				const streak: Streak = { ...(streaks[other] ?? blank), name: displayName(UserStore().getUser(other)) }
+				const { streaks } = lib.settings.read(jsonStorage, defaults)
+				const streak: Streak = { ...(streaks[other] ?? blank), name: lib.stores.displayName(lib.stores.UserStore().getUser(other)) }
 				if (record(streak, message.author.id === other, today()) && streak.count > 1)
-					toast(`${streak.count} day streak with ${streak.name}`, 'FireIcon')
+					lib.ui.toast(`${streak.count} day streak with ${streak.name}`, 'FireIcon')
 
-				write(jsonStorage, defaults, { streaks: { ...streaks, [other]: streak } })
+				lib.settings.write(jsonStorage, defaults, { streaks: { ...streaks, [other]: streak } })
 				return payload
 			}),
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'Streaks show as 🔥 next to names in your DM list and at the top of the DM. ⌛ means nobody kept it going today yet. A day counts when you both send a message. Recent DMs are checked when Discord starts, so messages from your other devices count too.' }],
 		({ values }) => {
@@ -188,7 +186,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			const active = Object.entries(values.streaks)
 				.filter(([, streak]) => streak.count && streak.last >= day - 1)
 				.sort((a, b) => b[1].count - a[1].count)
-			if (!active.length) return <Text variant="text-md/medium">No active streaks.</Text>
+			if (!active.length) return <Text variant="body-md/medium">No active streaks.</Text>
 
 			return (
 				<TableRowGroup>
@@ -202,5 +200,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

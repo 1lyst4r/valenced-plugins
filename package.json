@@ -16,9 +16,9 @@
 		"readme": "node scripts/readme.mjs"
 	},
 	"dependencies": {
-		"@valenced/plugin-cli": "https://codeload.github.com/Valenced/valenced-plugin-cli/tar.gz/9ea9f9bfc91319e2b18c6b1c9ac0b993f8600c1d",
+		"@valenced/plugin-cli": "https://codeload.github.com/Valenced/valenced-plugin-cli/tar.gz/1ba7768deb17b76d810479a1a09dacae0f64866a",
 		"@valenced/themes-api": "https://codeload.github.com/Valenced/valenced-themes-types/tar.gz/f329610cc80004417564c8058249b957631b32b0",
-		"@valenced/types": "https://codeload.github.com/Valenced/valenced-types/tar.gz/c67dd726d1ec28b38d8ac93862fdd3b6029b1d29",
+		"@valenced/types": "https://codeload.github.com/Valenced/valenced-types/tar.gz/cc8809be09dd04839c8b85c34d9f70480d6b2f82",
 		"fflate": "^0.8.3"
 	},
 	"devDependencies": {

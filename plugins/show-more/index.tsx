@@ -1,9 +1,6 @@
 // Imports
-import { onMessageRow, rerender, textNode } from '../../shared/rows'
-import { read, settingsPage } from '../../shared/settings'
-import { UserStore } from '../../shared/stores'
-import { onMessageTap } from '../../shared/taps'
-import type { ContentNode } from '../../shared/rows'
+import type { ContentNode } from '../shared/rows'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -19,6 +16,7 @@ interface Room {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { lines: '15', own: false }
 const WIDTH = 40
 const SPARE = 4
@@ -85,22 +83,23 @@ function measure(nodes: ContentNode[], limit: number) {
 
 const label = (nodes: ContentNode[], text: string): ContentNode[] => [
 	...nodes,
-	textNode('\n'),
-	{ type: 'strong', content: [textNode(text)] },
+	lib.rows.textNode('\n'),
+	{ type: 'strong', content: [lib.rows.textNode(text)] },
 ]
 
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		const long = new Map<string, string>()
 		const open = new Set<string>()
 
 		cleanup(
-			onMessageRow(
+			lib.rows.onMessageRow(
 				(row, record) => {
-					const { lines, own } = read(jsonStorage, defaults)
-					const mine = record.author?.id === UserStore().getCurrentUser()?.id
+					const { lines, own } = lib.settings.read(jsonStorage, defaults)
+					const mine = record.author?.id === lib.stores.UserStore().getCurrentUser()?.id
 					if (!row.content || (mine && !own)) return row
 
 					const limit = Number(lines)
@@ -119,15 +118,15 @@ export default plugin<{ jsonStorage: Settings }>({
 				},
 				error => plugin.reportError(error),
 			),
-			onMessageTap(messageId => {
+			lib.taps.onMessageTap(messageId => {
 				const channelId = long.get(messageId)
 				if (!channelId) return
 				if (!open.delete(messageId)) open.add(messageId)
-				rerender(channelId, messageId)
+				lib.rows.rerender(channelId, messageId)
 			}),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{ type: 'note', text: 'Tap a folded message to read the rest, and tap it again to fold it. Switch chats to apply a change.' },
 		{
 			type: 'choice',
@@ -140,5 +139,5 @@ export default plugin<{ jsonStorage: Settings }>({
 			],
 		},
 		{ type: 'switch', key: 'own', label: 'Fold your own messages too' },
-	]),
+	])(props),
 })

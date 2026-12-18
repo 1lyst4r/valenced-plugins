@@ -1,8 +1,6 @@
 // Imports
 import { Design } from '@valenced/discord/design'
-import { findByProps } from '../../shared/modules'
-import { pickTime, read, settingsPage, write } from '../../shared/settings'
-import { alert, prompt } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -15,11 +13,12 @@ interface ProtoSetting {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { schedule: '', applied: '' }
 
 // Functions
 function customStatus(): ProtoSetting | undefined {
-	const module = findByProps<Record<string, any>>('CustomStatusSetting', 'StatusSetting')
+	const module = lib.modules.findByProps<Record<string, any>>('CustomStatusSetting', 'StatusSetting')
 	return (module?.CustomStatusSetting ?? module?.default?.CustomStatusSetting) as ProtoSetting | undefined
 }
 
@@ -56,12 +55,13 @@ function current(schedule: string) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		let stopped = false
 
 		async function apply() {
 			if (!jsonStorage.loaded) return
-			const { schedule, applied } = read(jsonStorage, defaults)
+			const { schedule, applied } = lib.settings.read(jsonStorage, defaults)
 			const entry = current(schedule)
 			if (!entry) return
 
@@ -74,7 +74,7 @@ export default plugin<{ jsonStorage: Settings }>({
 					? { text: entry.text, emojiId: '0', emojiName: '', expiresAtMs: '0', createdAtMs: String(Date.now()) }
 					: undefined,
 			)
-			await write(jsonStorage, defaults, { applied: key })
+			await lib.settings.write(jsonStorage, defaults, { applied: key })
 		}
 
 		function tick() {
@@ -89,17 +89,17 @@ export default plugin<{ jsonStorage: Settings }>({
 			stopped = true
 		})
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'Your custom status changes at these times while Discord is open. Leave the text empty to clear your status.' }],
 		({ storage, values }) => {
 			const { TableRow, TableRowGroup } = Design
 			const entries = parse(values.schedule)
-			const save = (next: typeof entries) => write(storage, defaults, { schedule: serialize(next) })
+			const save = (next: typeof entries) => lib.settings.write(storage, defaults, { schedule: serialize(next) })
 
 			const add = () =>
-				pickTime('status-time', 'Change at', time =>
-					prompt('status-text', `Status at ${time}`, '', text => {
+				lib.settings.pickTime('status-time', 'Change at', time =>
+					lib.ui.prompt('status-text', `Status at ${time}`, '', text => {
 						const [hours, minutes] = time.split(':').map(Number)
 						const at = hours! * 60 + minutes!
 						save([...entries.filter(entry => entry.at !== at), { at, text: text.trim().slice(0, 128) }])
@@ -107,7 +107,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				)
 
 			const remove = (at: number) =>
-				alert('status-remove', `Remove ${clock(at)}?`, 'This change will no longer happen.', [
+				lib.ui.alert('status-remove', `Remove ${clock(at)}?`, 'This change will no longer happen.', [
 					{ text: 'Remove', variant: 'destructive', onPress: () => save(entries.filter(entry => entry.at !== at)) },
 					{ text: 'Cancel' },
 				])
@@ -126,5 +126,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.confirm-sticker",
 	"name": "Confirm Sticker",
-	"description": "Asks before a sticker is sent, so a slip of the finger never sends one by accident.",
+	"description": "Asks before a sticker is sent.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.5",
+	"version": "1.0.6",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

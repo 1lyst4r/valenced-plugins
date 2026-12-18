@@ -1,10 +1,6 @@
 // Imports
 import { Design } from '@valenced/discord/design'
-import { registerCommands } from '../../shared/commands'
-import { read, settingsPage, write } from '../../shared/settings'
-import { addMessageActions } from '../../shared/sheet'
-import { displayName, noPing } from '../../shared/stores'
-import { alert, toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Quote {
@@ -18,6 +14,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { quotes: [] }
 
 // Functions
@@ -31,14 +28,15 @@ const format = (quote: Quote) =>
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage, plugin }) {
+	start({ shared, cleanup, jsonStorage, plugin }) {
+		lib = shared
 		const onError = (error: string) => plugin.reportError(error)
 		let last: string | undefined
 
 		cleanup(
-			addMessageActions(({ message }) => {
+			lib.sheet.addMessageActions(({ message }) => {
 				if (!message.content) return []
-				const saved = read(jsonStorage, defaults).quotes
+				const saved = lib.settings.read(jsonStorage, defaults).quotes
 				const exists = saved.some(quote => quote.id === message.id)
 
 				return [
@@ -52,25 +50,25 @@ export default plugin<{ jsonStorage: Settings }>({
 										...saved,
 										{
 											id: message.id,
-											author: displayName(message.author),
-											text: noPing(message.content),
+											author: lib.stores.displayName(message.author),
+											text: lib.stores.noPing(message.content),
 										},
 									]
-							write(jsonStorage, defaults, { quotes })
-							toast(exists ? 'Removed from the jar' : 'Added to the jar')
+							lib.settings.write(jsonStorage, defaults, { quotes })
+							lib.ui.toast(exists ? 'Removed from the jar' : 'Added to the jar')
 						},
 					},
 				]
 			}, onError),
-			registerCommands(
+			lib.commands.registerCommands(
 				[
 					{
 						name: 'jar',
 						description: 'Post a random quote from your jar',
 						run() {
-							const { quotes } = read(jsonStorage, defaults)
+							const { quotes } = lib.settings.read(jsonStorage, defaults)
 							if (!quotes.length) {
-								toast('Your quote jar is empty')
+								lib.ui.toast('Your quote jar is empty')
 								return
 							}
 							const fresh = quotes.filter(quote => quote.id !== last)
@@ -85,13 +83,13 @@ export default plugin<{ jsonStorage: Settings }>({
 			),
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'Hold a message to add it. Send /jar to post a random one.' }],
 		({ storage, values }) => {
 			const { TableRow, TableRowGroup, Text } = Design
 			if (!values.quotes.length)
-				return <Text variant="text-md/medium">The jar is empty.</Text>
+				return <Text variant="body-md/medium">The jar is empty.</Text>
 
 			return (
 				<TableRowGroup>
@@ -101,12 +99,12 @@ export default plugin<{ jsonStorage: Settings }>({
 							label={quote.author}
 							subLabel={quote.text.slice(0, 120)}
 							onPress={() =>
-								alert('quote', quote.author, quote.text, [
+								lib.ui.alert('quote', quote.author, quote.text, [
 									{
 										text: 'Remove',
 										variant: 'destructive',
 										onPress: () =>
-											write(storage, defaults, {
+											lib.settings.write(storage, defaults, {
 												quotes: values.quotes.filter(other => other.id !== quote.id),
 											}),
 									},
@@ -118,5 +116,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

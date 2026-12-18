@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.show-more",
 	"name": "Show More",
-	"description": "Folds long messages and code blocks in chat, and a tap shows the rest.",
+	"description": "Folds long messages and code blocks, and a tap shows the rest.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

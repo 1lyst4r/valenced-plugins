@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.kaomoji",
 	"name": "Kaomoji",
-	"description": "Adds a ツ button next to the emoji button. Tap a face to add it to your message, or hold to send it.",
+	"description": "Adds a button to put kaomoji faces in your messages.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.2.2",
+	"version": "1.2.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

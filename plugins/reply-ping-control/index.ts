@@ -1,7 +1,6 @@
 // Imports
 import { onFluxEventDispatched } from '@valenced/discord/flux'
-import { read, settingsPage } from '../../shared/settings'
-import { UserStore } from '../../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -10,6 +9,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { noPingOnMyReplies: true, pingMeOnReplies: false }
 
 const REPLY_EVENTS = ['CREATE_PENDING_REPLY', 'CREATE_SHALLOW_PENDING_REPLY']
@@ -17,19 +17,20 @@ const REPLY_EVENTS = ['CREATE_PENDING_REPLY', 'CREATE_SHALLOW_PENDING_REPLY']
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		cleanup(
 			...REPLY_EVENTS.map(type =>
 				onFluxEventDispatched<{ shouldMention?: boolean }>(type, payload => {
-					if (read(jsonStorage, defaults).noPingOnMyReplies)
+					if (lib.settings.read(jsonStorage, defaults).noPingOnMyReplies)
 						payload.shouldMention = false
 					return payload
 				}),
 			),
 			onFluxEventDispatched<{ message?: any }>('MESSAGE_CREATE', payload => {
-				if (!read(jsonStorage, defaults).pingMeOnReplies) return payload
+				if (!lib.settings.read(jsonStorage, defaults).pingMeOnReplies) return payload
 				const message = payload.message
-				const me = UserStore().getCurrentUser()
+				const me = lib.stores.UserStore().getCurrentUser()
 				if (
 					me &&
 					message?.referenced_message?.author?.id === me.id &&
@@ -48,7 +49,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			}),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{
 			type: 'switch',
 			key: 'noPingOnMyReplies',
@@ -61,5 +62,5 @@ export default plugin<{ jsonStorage: Settings }>({
 			label: 'Treat replies to me as mentions',
 			subLabel: 'Highlights replies to your messages even when the sender turned the mention off. This only changes your app.',
 		},
-	]),
+	])(props),
 })

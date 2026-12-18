@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.bot-gif-freeze",
 	"name": "Bot GIF Freeze",
-	"description": "Stops GIFs sent by bots from playing on their own. Hold one and tap Play GIF to watch it.",
+	"description": "Stops GIFs sent by bots from playing by themselves.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.4",
+	"version": "1.0.5",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

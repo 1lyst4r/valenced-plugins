@@ -1,12 +1,15 @@
 // Imports
-import { addMessageActions } from '../../shared/sheet'
-import { alert, copy } from '../../shared/ui'
+import type { SharedApi } from '../shared'
+
+// Variables
+let lib: SharedApi
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		cleanup(
-			addMessageActions(
+			lib.sheet.addMessageActions(
 				({ message }) =>
 					message.attachments?.length
 						? [
@@ -17,11 +20,11 @@ export default plugin({
 										const names = message.attachments
 											.map(attachment => attachment.filename)
 											.join('\n')
-										alert('attachment-names', 'Attachment Names', names, [
+										lib.ui.alert('attachment-names', 'Attachment Names', names, [
 											{
 												text: 'Copy',
 												variant: 'primary',
-												onPress: () => copy(names, 'Copied file names'),
+												onPress: () => lib.ui.copy(names, 'Copied file names'),
 											},
 											{ text: 'Close' },
 										])

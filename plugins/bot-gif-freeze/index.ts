@@ -1,7 +1,7 @@
 // Imports
 import { Dispatcher } from '@valenced/discord/common/flux'
 import { onFluxEventDispatched } from '@valenced/discord/flux'
-import { addMessageActions } from '../../shared/sheet'
+import type { SharedApi } from '../shared'
 
 // Types
 interface ApiMessage {
@@ -20,6 +20,7 @@ interface Original {
 }
 
 // Variables
+let lib: SharedApi
 const KEEP = 300
 const GIF = /\.gif(?:$|\?)/i
 const PROXY = /^https:\/\/(?:media\.discordapp\.net|images-ext-\d+\.discordapp\.net)\//
@@ -66,7 +67,8 @@ function freezeEmbed(embed: any) {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		const frozen = new Map<string, Original>()
 		const playing = new Set<string>()
 		const bots = new Set<string>()
@@ -120,7 +122,7 @@ export default plugin({
 				for (const message of payload.messages ?? []) freeze(message)
 				return payload
 			}),
-			addMessageActions(
+			lib.sheet.addMessageActions(
 				({ message }) =>
 					frozen.has(message.id)
 						? [{ label: 'Play GIF', icon: 'PlayIcon', onPress: () => play(message.id) }]

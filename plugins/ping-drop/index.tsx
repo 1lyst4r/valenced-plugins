@@ -4,22 +4,10 @@ import { onFluxEventDispatched, Stores } from '@valenced/discord/flux'
 import { after } from '@valenced/patcher'
 import { useEffect, useReducer, useRef } from 'react'
 import { Animated, Easing, Image, PanResponder, Pressable, Vibration, View } from 'react-native'
-import { onModule } from '../../shared/dmrow'
-import { findByProps, openChannel } from '../../shared/modules'
-import { read, settingsPage } from '../../shared/settings'
-import {
-	ChannelStore,
-	channelName,
-	displayName,
-	GuildStore,
-	mentionsUser,
-	RelationshipStore,
-	SelectedChannelStore,
-	UserStore,
-} from '../../shared/stores'
-import type { Message } from '../../shared/stores'
 import type { JsonStorage } from '@valenced/json-storage'
 import type { ComponentType } from 'react'
+import type { Message } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -65,6 +53,7 @@ interface RingParts {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = {
 	position: 'center',
 	layout: 'row',
@@ -94,18 +83,18 @@ let safeArea: SafeArea | null | undefined
 let ringParts: RingParts | null | undefined
 
 // Functions
-const settings = () => (storage ? read(storage, defaults) : defaults)
-const myId = () => UserStore().getCurrentUser()?.id
+const settings = () => (storage ? lib.settings.read(storage, defaults) : defaults)
+const myId = () => lib.stores.UserStore().getCurrentUser()?.id
 const isLive = (id: number) => pings.some(ping => ping.id === id && !ping.leaving)
 
 function topInset() {
-	if (safeArea === undefined) safeArea = findByProps<SafeArea>('getSafeAreaInsets') ?? null
+	if (safeArea === undefined) safeArea = lib.modules.findByProps<SafeArea>('getSafeAreaInsets') ?? null
 	return safeArea?.getSafeAreaInsets?.().top ?? 32
 }
 
 function svgParts() {
 	if (ringParts !== undefined) return ringParts
-	const svg = findByProps<SvgLibrary>('Svg', 'Circle')
+	const svg = lib.modules.findByProps<SvgLibrary>('Svg', 'Circle')
 	ringParts = svg ? { Svg: svg.Svg, Track: svg.Circle, Fill: Animated.createAnimatedComponent(svg.Circle) } : null
 	return ringParts
 }
@@ -151,7 +140,7 @@ function addPing(ping: NewPing) {
 function isPing(message: Message, guildId: string) {
 	const me = myId()
 	if (!me) return false
-	if (mentionsUser(message, me)) return true
+	if (lib.stores.mentionsUser(message, me)) return true
 
 	const guildSettings = stores.UserGuildSettingsStore
 	const roles: string[] = stores.GuildMemberStore?.getMember?.(guildId, me)?.roles ?? []
@@ -165,14 +154,14 @@ function shouldShow(message: Message) {
 	const me = myId()
 	const author = message.author?.id
 	if (!author || author === me || !MESSAGE_TYPES.has(message.type)) return false
-	const relationships = RelationshipStore() as any
+	const relationships = lib.stores.RelationshipStore() as any
 	if (relationships.isBlocked(author) || relationships.isIgnored?.(author)) return false
 	if (settings().friendsOnly && !relationships.isFriend?.(author)) return false
 	if (stores.StreamerModeStore?.disableNotifications) return false
 	if (settings().respectDnd && stores.PresenceStore?.getStatus?.(me) === 'dnd') return false
 
-	const channel = ChannelStore().getChannel(message.channel_id)
-	if (!channel || channel.id === SelectedChannelStore().getChannelId()) return false
+	const channel = lib.stores.ChannelStore().getChannel(message.channel_id)
+	if (!channel || channel.id === lib.stores.SelectedChannelStore().getChannelId()) return false
 
 	const guildSettings = stores.UserGuildSettingsStore
 	if (!channel.guild_id) return !guildSettings?.isChannelMuted?.(null, channel.id)
@@ -184,18 +173,18 @@ function shouldShow(message: Message) {
 }
 
 function placeOf(ping: Ping) {
-	const channel = ChannelStore().getChannel(ping.channelId)
+	const channel = lib.stores.ChannelStore().getChannel(ping.channelId)
 	if (!channel) return ''
-	return channel.guild_id || channel.name ? channelName(ping.channelId) : 'DM'
+	return channel.guild_id || channel.name ? lib.stores.channelName(ping.channelId) : 'DM'
 }
 
 function open(ping: Ping) {
-	if (ping.channelId) openChannel(ping.channelId, ping.guildId, ping.messageId)
+	if (ping.channelId) lib.modules.openChannel(ping.channelId, ping.guildId, ping.messageId)
 	dismiss(ping.id)
 }
 
 function ServerBadge({ guildId }: { guildId: string }) {
-	const guild = GuildStore().getGuild(guildId) as any
+	const guild = lib.stores.GuildStore().getGuild(guildId) as any
 	const icon = guild?.getIconURL?.(64) as string | undefined
 	const shape = { width: 22, height: 22, borderRadius: 7 }
 
@@ -205,7 +194,7 @@ function ServerBadge({ guildId }: { guildId: string }) {
 				<Image source={{ uri: icon }} style={shape} />
 			) : (
 				<View style={[shape, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#4e5058' }]}>
-					<Design.Text variant="text-xs/semibold" style={{ color: '#ffffff' }}>
+					<Design.Text variant="body-xs/semibold" style={{ color: '#ffffff' }}>
 						{(guild?.name ?? '?').slice(0, 2)}
 					</Design.Text>
 				</View>
@@ -245,10 +234,10 @@ function Bubble({ ping, overlap, label }: { ping: Ping; overlap: boolean; label?
 	const scale = useRef(new Animated.Value(1)).current
 	const left = useRef(new Animated.Value(1)).current
 	const seconds = Number(settings().autoHide)
-	const user = UserStore().getUser(ping.userId) as any
-	const name = displayName(user)
+	const user = lib.stores.UserStore().getUser(ping.userId) as any
+	const name = lib.stores.displayName(user)
 	const avatar = user?.getAvatarURL?.(undefined, 128) as string | undefined
-	const guild = ping.guildId ? GuildStore().getGuild(ping.guildId)?.name : undefined
+	const guild = ping.guildId ? lib.stores.GuildStore().getGuild(ping.guildId)?.name : undefined
 	const times = ping.count > 1 && `${ping.count} times`
 	const spoken = [`${name} pinged you`, placeOf(ping), guild, times].filter(Boolean).join(', ')
 
@@ -351,7 +340,7 @@ function Bubble({ ping, overlap, label }: { ping: Ping; overlap: boolean; label?
 							backgroundColor: '#f23f43',
 						}}
 					>
-						<Design.Text variant="text-xs/semibold" style={{ color: '#ffffff' }}>
+						<Design.Text variant="body-xs/semibold" style={{ color: '#ffffff' }}>
 							{ping.count}
 						</Design.Text>
 					</View>
@@ -359,7 +348,7 @@ function Bubble({ ping, overlap, label }: { ping: Ping; overlap: boolean; label?
 			</Pressable>
 			{label ? (
 				<Design.Text
-					variant="text-xs/medium"
+					variant="body-xs/medium"
 					numberOfLines={1}
 					style={{ color: '#ffffff', maxWidth: RING + 12, marginTop: 4, textAlign: 'center' }}
 				>
@@ -381,7 +370,7 @@ function Bubbles({ storage }: { storage: Storage }) {
 	}, [])
 
 	if (!pings.length) return null
-	const { position, layout, showPlace } = read(storage, defaults)
+	const { position, layout, showPlace } = lib.settings.read(storage, defaults)
 	const stack = layout === 'stack'
 
 	return (
@@ -415,7 +404,8 @@ function Bubbles({ storage }: { storage: Storage }) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		storage = jsonStorage
 		pings = []
 
@@ -432,7 +422,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				pings = []
 				emit()
 			},
-			onModule(TOASTS, (module: any) => {
+			lib.dmrow.onModule(TOASTS, (module: any) => {
 				if (typeof module?.default === 'function') cleanup(after(module, 'default', host))
 				else if (typeof module?.default?.type === 'function') cleanup(after(module.default, 'type', host))
 			}),
@@ -443,7 +433,7 @@ export default plugin<{ jsonStorage: Settings }>({
 						key: `${message.author.id}:${message.channel_id}`,
 						userId: message.author.id,
 						channelId: message.channel_id,
-						guildId: ChannelStore().getChannel(message.channel_id)?.guild_id,
+						guildId: lib.stores.ChannelStore().getChannel(message.channel_id)?.guild_id,
 						messageId: message.id,
 					})
 				return payload
@@ -463,7 +453,7 @@ export default plugin<{ jsonStorage: Settings }>({
 			}),
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[
 			{
@@ -518,12 +508,12 @@ export default plugin<{ jsonStorage: Settings }>({
 		() => {
 			const { TableRow, TableRowGroup } = Design
 			const test = () => {
-				const channelId = SelectedChannelStore().getChannelId() ?? ''
+				const channelId = lib.stores.SelectedChannelStore().getChannelId() ?? ''
 				addPing({
 					key: 'test',
 					userId: myId() ?? '',
 					channelId,
-					guildId: ChannelStore().getChannel(channelId)?.guild_id,
+					guildId: lib.stores.ChannelStore().getChannel(channelId)?.guild_id,
 				})
 			}
 
@@ -533,5 +523,5 @@ export default plugin<{ jsonStorage: Settings }>({
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

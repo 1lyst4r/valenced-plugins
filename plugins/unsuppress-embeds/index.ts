@@ -1,17 +1,17 @@
 // Imports
-import { rest } from '../../shared/modules'
-import { addMessageActions } from '../../shared/sheet'
-import { toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Variables
+let lib: SharedApi
 const SUPPRESS_EMBEDS = 1 << 2
 const NATIVE = /^(?:remove|suppress|hide) embeds?$/i
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		cleanup(
-			addMessageActions(
+			lib.sheet.addMessageActions(
 				({ message, channel }) => {
 					const suppressed = (message.flags & SUPPRESS_EMBEDS) !== 0
 					if (!suppressed && !message.embeds?.length) return []
@@ -24,12 +24,12 @@ export default plugin({
 							belowDelete: !suppressed,
 							async onPress() {
 								try {
-									await rest('patch', {
+									await lib.modules.rest('patch', {
 										url: `/channels/${channel.id}/messages/${message.id}`,
 										body: { flags: message.flags ^ SUPPRESS_EMBEDS },
 									})
 								} catch {
-									toast('You need permission to change embeds on this message')
+									lib.ui.toast('You need permission to change embeds on this message')
 								}
 							},
 						},

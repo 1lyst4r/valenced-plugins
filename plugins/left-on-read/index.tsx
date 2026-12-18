@@ -1,12 +1,8 @@
 // Imports
 import { Design } from '@valenced/discord/design'
 import { onFluxEventDispatched, Stores } from '@valenced/discord/flux'
-import { addToDmRow } from '../../shared/dmrow'
-import { openChannel, rest } from '../../shared/modules'
-import { read, settingsPage, write } from '../../shared/settings'
-import { ChannelStore, displayName, DM, RelationshipStore, UserStore } from '../../shared/stores'
-import { textOf } from '../../shared/text'
-import type { Message } from '../../shared/stores'
+import type { Message } from '../shared/stores'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Waiting {
@@ -21,6 +17,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { waiting: {} }
 const FIRST_CHECK = 8000
 const CHECKED = 15
@@ -30,7 +27,7 @@ const CALL = 3
 // Functions
 const recentDms = (): string[] =>
 	((Stores as unknown as Record<string, any>).PrivateChannelSortStore?.getPrivateChannelIds?.() ?? [])
-		.filter((id: string) => ChannelStore().getChannel(id)?.type === DM)
+		.filter((id: string) => lib.stores.ChannelStore().getChannel(id)?.type === lib.stores.DM)
 		.slice(0, CHECKED)
 
 function age(at: number) {
@@ -40,16 +37,16 @@ function age(at: number) {
 }
 
 const fromOther = (message: Message, me: string) =>
-	message.type !== CALL && message.author.id !== me && !message.author.bot && !RelationshipStore().isBlocked(message.author.id)
+	message.type !== CALL && message.author.id !== me && !message.author.bot && !lib.stores.RelationshipStore().isBlocked(message.author.id)
 
 function describe(message: Message) {
-	const text = textOf(message).replace(/\s+/g, ' ').slice(0, 40) || 'Attachment'
-	const user = UserStore().getUser(message.author.id) ?? message.author
-	return { name: displayName(user), text, at: Date.parse(String(message.timestamp)) || Date.now() }
+	const text = lib.text.textOf(message).replace(/\s+/g, ' ').slice(0, 40) || 'Attachment'
+	const user = lib.stores.UserStore().getUser(message.author.id) ?? message.author
+	return { name: lib.stores.displayName(user), text, at: Date.parse(String(message.timestamp)) || Date.now() }
 }
 
 async function findWaiting() {
-	const me = UserStore().getCurrentUser()?.id
+	const me = lib.stores.UserStore().getCurrentUser()?.id
 	if (!me) return { waiting: [] as Waiting[], checked: [] as string[] }
 	const waiting: Waiting[] = []
 	const checked: string[] = []
@@ -58,7 +55,7 @@ async function findWaiting() {
 	for (const [index, channelId] of recentDms().entries()) {
 		if (index) await new Promise(resolve => setTimeout(resolve, PAUSE))
 		try {
-			const { body } = await rest<Message[]>('get', {
+			const { body } = await lib.modules.rest<Message[]>('get', {
 				url: `/channels/${channelId}/messages`,
 				query: { limit: 1 },
 			})
@@ -76,9 +73,9 @@ async function findWaiting() {
 
 function Mark({ storage, channelId }: { storage: any; channelId: string }) {
 	storage.use()
-	if (!read(storage, defaults).waiting[channelId]) return null
+	if (!lib.settings.read(storage, defaults).waiting[channelId]) return null
 	return (
-		<Design.Text variant="text-xs/semibold" color="text-muted" style={{ marginHorizontal: 4 }}>
+		<Design.Text variant="body-xs/semibold" color="text-muted" style={{ marginHorizontal: 4 }}>
 			Unanswered
 		</Design.Text>
 	)
@@ -87,11 +84,12 @@ function Mark({ storage, channelId }: { storage: any; channelId: string }) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		const update = (change: (waiting: Record<string, Waiting>) => void) => {
-			const waiting = { ...read(jsonStorage, defaults).waiting }
+			const waiting = { ...lib.settings.read(jsonStorage, defaults).waiting }
 			change(waiting)
-			write(jsonStorage, defaults, { waiting })
+			lib.settings.write(jsonStorage, defaults, { waiting })
 		}
 
 		const timer = setTimeout(async () => {
@@ -104,13 +102,13 @@ export default plugin<{ jsonStorage: Settings }>({
 
 		cleanup(
 			() => clearTimeout(timer),
-			addToDmRow(channelId => <Mark key="unanswered" storage={jsonStorage} channelId={channelId} />),
+			lib.dmrow.addToDmRow(channelId => <Mark key="unanswered" storage={jsonStorage} channelId={channelId} />),
 			onFluxEventDispatched<{ message?: Message; optimistic?: boolean }>('MESSAGE_CREATE', payload => {
 				const { message } = payload
-				const me = UserStore().getCurrentUser()?.id
-				if (!message?.author || !me || ChannelStore().getChannel(message.channel_id)?.type !== DM) return payload
+				const me = lib.stores.UserStore().getCurrentUser()?.id
+				if (!message?.author || !me || lib.stores.ChannelStore().getChannel(message.channel_id)?.type !== lib.stores.DM) return payload
 				const channelId = message.channel_id
-				const waiting = read(jsonStorage, defaults).waiting
+				const waiting = lib.settings.read(jsonStorage, defaults).waiting
 
 				if (message.author.id === me) {
 					if (waiting[channelId]) update(current => delete current[channelId])
@@ -123,13 +121,13 @@ export default plugin<{ jsonStorage: Settings }>({
 			}),
 		)
 	},
-	SettingsComponent: settingsPage(
+	SettingsComponent: props => props.api.shared.settings.settingsPage(
 		defaults,
 		[{ type: 'note', text: 'DMs where the other person spoke last show "Unanswered" in your DM list. Your 15 most recent DMs are checked when Discord starts.' }],
 		({ values }) => {
 			const { TableRow, TableRowGroup, Text } = Design
 			const waiting = Object.values(values.waiting).sort((a, b) => a.at - b.at)
-			if (!waiting.length) return <Text variant="text-md/medium">No unanswered DMs.</Text>
+			if (!waiting.length) return <Text variant="body-md/medium">No unanswered DMs.</Text>
 
 			return (
 				<TableRowGroup title="Unanswered">
@@ -139,11 +137,11 @@ export default plugin<{ jsonStorage: Settings }>({
 							label={`${entry.name} · ${age(entry.at)}`}
 							subLabel={entry.text}
 							arrow
-							onPress={() => openChannel(entry.channelId)}
+							onPress={() => lib.modules.openChannel(entry.channelId)}
 						/>
 					))}
 				</TableRowGroup>
 			)
 		},
-	),
+	)(props),
 })

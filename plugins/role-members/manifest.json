@@ -2,15 +2,18 @@
 	"format": 1,
 	"id": "1lyst4r.role-members",
 	"name": "Role Members",
-	"description": "Tap a role on someone’s profile to see everyone in the server who has it.",
+	"description": "Tap a role on a profile to see everyone in the server who has it.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.1.3",
+	"version": "1.1.4",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
 		},
 		"discord": {
 			"version": "*"
+		},
+		"1lyst4r.shared": {
+			"version": ">=1 <2"
 		}
 	},
 	"dist": {

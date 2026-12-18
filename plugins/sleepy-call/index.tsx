@@ -1,10 +1,7 @@
 // Imports
 import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { AppState } from 'react-native'
-import { findByProps } from '../../shared/modules'
-import { read, settingsPage } from '../../shared/settings'
-import { storeNamed } from '../../shared/stores'
-import { toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -13,6 +10,7 @@ interface Settings {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { deafened: '15', muted: 'off' }
 const MINUTE = 60000
 const OPTIONS = [
@@ -27,17 +25,17 @@ let muteSince = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
 // Functions
-const media = () => storeNamed('MediaEngineStore')
+const media = () => lib.stores.storeNamed('MediaEngineStore')
 
-const inCall = () => !!storeNamed('SelectedVoiceChannelStore')?.getVoiceChannelId()
+const inCall = () => !!lib.stores.storeNamed('SelectedVoiceChannelStore')?.getVoiceChannelId()
 
 const limit = (value: string) => (value === 'off' ? 0 : Number(value) * MINUTE)
 
 function leave() {
-	const voice = findByProps<{ selectVoiceChannel(channelId: string | null): void }>('selectVoiceChannel')
-	if (!voice) return toast('Could not leave the call')
+	const voice = lib.modules.findByProps<{ selectVoiceChannel(channelId: string | null): void }>('selectVoiceChannel')
+	if (!voice) return lib.ui.toast('Could not leave the call')
 	voice.selectVoiceChannel(null)
-	toast('Left the call to save battery', 'ClockIcon')
+	lib.ui.toast('Left the call to save battery', 'ClockIcon')
 }
 
 function check(storage: any) {
@@ -50,7 +48,7 @@ function check(storage: any) {
 	muteSince = calling && store.isSelfMute?.() ? muteSince || now : 0
 	if (!calling) return
 
-	const settings = read(storage, defaults)
+	const settings = lib.settings.read(storage, defaults)
 	const deadlines = [
 		deafSince && limit(settings.deafened) ? deafSince + limit(settings.deafened) : 0,
 		muteSince && limit(settings.muted) ? muteSince + limit(settings.muted) : 0,
@@ -69,7 +67,8 @@ function check(storage: any) {
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		const update = () => check(jsonStorage)
 		const store = media()
 		store?.addChangeListener?.(update)
@@ -90,12 +89,12 @@ export default plugin<{ jsonStorage: Settings }>({
 		)
 		update()
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{
 			type: 'note',
 			text: 'Plugins cannot turn off the microphone or speaker while you stay in a call. Leaving the call is the only way a plugin can stop them, so this one does that once you have been deafened or muted for the time you pick.',
 		},
 		{ type: 'choice', key: 'deafened', label: 'Leave when deafened for', options: OPTIONS },
 		{ type: 'choice', key: 'muted', label: 'Leave when muted for', options: OPTIONS },
-	]),
+	])(props),
 })

@@ -5,7 +5,6 @@ import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
 import Page from '@valenced/components/Page'
 import { Design } from '@valenced/discord/design'
 import { Pressable, ScrollView, View } from 'react-native'
-import { read, write } from '../../shared/settings'
 import type { JsonStorage } from '@valenced/json-storage'
 
 // Types
@@ -38,6 +37,11 @@ const STEPS = [
 ].join('\n')
 
 // Functions
+const read = <S extends object>(store: JsonStorage<S>, fallback: S): S => ({ ...fallback, ...(store.cache as Partial<S> | undefined) })
+
+const write = <S extends object>(store: JsonStorage<S>, fallback: S, changes: Partial<S>) =>
+	store.set({ ...read(store, fallback), ...changes }, true)
+
 const openStorage = () =>
 	(storage ??= getJsonStorage<Settings>(
 		pluginStoragePathFor('1lyst4r.theme-generator', 'theme.json'),
@@ -135,7 +139,7 @@ function ThemeSettings() {
 		<Page>
 			<ScrollView keyboardShouldPersistTaps="handled">
 				<Stack spacing={16}>
-					<Text variant="text-sm/normal" color="text-muted">
+					<Text variant="body-sm/normal" color="text-muted">
 						{STEPS}
 					</Text>
 					<TableRowGroup title="Color">

@@ -1,13 +1,12 @@
 // Imports
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
-import { safeInstead } from '../../shared/patch'
 import { getErrorStack } from '@valenced/utils/error'
-import { MessageStore, UserStore } from '../../shared/stores'
-import { toast } from '../../shared/ui'
-import type { MessageActions } from '../../shared/modules'
+import type { MessageActions } from '../shared/modules'
+import type { SharedApi } from '../shared'
 
 // Variables
+let lib: SharedApi
 const CORRECTION = /^(?:\*([^*\s][^*\n]*)|([^*\s][^*\n]*[^*\s])\*)$/
 const SKIP = /```[\s\S]*?```|`[^`\n]*`|https?:\/\/\S+|<[^>\s]+>/g
 const WORD = /[A-Za-z0-9À-ɏͰ-ӿ]+(?:['’][A-Za-z0-9À-ɏ]+)*/g
@@ -67,9 +66,9 @@ function applyCorrection(previous: string, correction: string) {
 }
 
 function lastOwnMessage(channelId: string) {
-	const me = UserStore().getCurrentUser()?.id
+	const me = lib.stores.UserStore().getCurrentUser()?.id
 	if (!me) return
-	const messages = MessageStore().getMessages(channelId)?.toArray() ?? []
+	const messages = lib.stores.MessageStore().getMessages(channelId)?.toArray() ?? []
 	for (let index = messages.length - 1; index >= 0; index--) {
 		const message = messages[index]!
 		if (message.author.id !== me) continue
@@ -81,12 +80,13 @@ function lastOwnMessage(channelId: string) {
 
 // Plugin
 export default plugin({
-	start({ cleanup, plugin }) {
+	start({ shared, cleanup, plugin }) {
+		lib = shared
 		let unpatch: (() => void) | undefined
 
 		cleanup(
 			getModules(withProps<MessageActions>('sendMessage', 'receiveMessage'), actions => {
-				unpatch = safeInstead(actions, 'sendMessage', function (args, original) {
+				unpatch = lib.patch.safeInstead(actions, 'sendMessage', function (args, original) {
 					let sent = false
 					const send = () => {
 						sent = true
@@ -110,7 +110,7 @@ export default plugin({
 						if (!previous || !fixed) return send()
 
 						actions.editMessage(channelId, previous.id, { content: fixed })
-						toast('Fixed your last message')
+						lib.ui.toast('Fixed your last message')
 						return Promise.resolve()
 					} catch (e) {
 						plugin.reportError(`Typo Fix failed: ${getErrorStack(e)}`)

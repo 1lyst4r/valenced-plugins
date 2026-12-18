@@ -6,8 +6,11 @@ import { getModules } from '@valenced/modules/finders'
 import { withName, withProps } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
 import { Children, cloneElement, isValidElement } from 'react'
-import { settingsPage } from '../../shared/settings'
 import type { ReactNode } from 'react'
+import type { SharedApi } from '../shared'
+
+// Variables
+let lib: SharedApi
 
 // Types
 interface VideoQuest {
@@ -91,7 +94,8 @@ function addRow(result: unknown, quest: VideoQuest) {
 
 // Plugin
 export default plugin({
-	start({ cleanup }) {
+	start({ shared, cleanup }) {
+		lib = shared
 		const menus: Array<[string, (result: unknown, quest: VideoQuest) => unknown]> = [
 			['QuestContextMenu', addItem],
 			['QuestDockContextMenuActionSheet', addRow],
@@ -130,7 +134,7 @@ export default plugin({
 			)
 		}
 	},
-	SettingsComponent: settingsPage({}, [{ type: 'note', text: 'Open the ... menu on any video quest to see its length.' }], () => (
-		<Design.Text variant="text-md/medium">{describe()}</Design.Text>
-	)),
+	SettingsComponent: props => props.api.shared.settings.settingsPage({}, [{ type: 'note', text: 'Open the ... menu on any video quest to see its length.' }], () => (
+		<Design.Text variant="body-md/medium">{describe()}</Design.Text>
+	))(props),
 })

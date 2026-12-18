@@ -1,7 +1,7 @@
 // Imports
 import { Dispatcher } from '@valenced/discord/common/flux'
 import { onFluxEventDispatched } from '@valenced/discord/flux'
-import { read, settingsPage } from '../../shared/settings'
+import type { SharedApi } from '../shared'
 
 // Types
 interface Settings {
@@ -27,6 +27,7 @@ interface ApiMessage {
 }
 
 // Variables
+let lib: SharedApi
 const defaults: Settings = { titles: true, thumbnails: true }
 const VIDEO = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/
 
@@ -37,7 +38,8 @@ const trusted = <T extends Entry>(entry: T | undefined) =>
 // Plugin
 export default plugin<{ jsonStorage: Settings }>({
 	jsonStorage: { load: true, default: defaults },
-	start({ cleanup, jsonStorage }) {
+	start({ shared, cleanup, jsonStorage }) {
+		lib = shared
 		const cache = new Map<string, Promise<Branding | null>>()
 		let stopped = false
 
@@ -61,7 +63,7 @@ export default plugin<{ jsonStorage: Settings }>({
 		}
 
 		async function rebrand(message: ApiMessage) {
-			const { titles, thumbnails } = read(jsonStorage, defaults)
+			const { titles, thumbnails } = lib.settings.read(jsonStorage, defaults)
 			const embeds = (message.embeds ?? []).map(embed => ({ ...embed }))
 			let changed = false
 
@@ -117,9 +119,9 @@ export default plugin<{ jsonStorage: Settings }>({
 			}),
 		)
 	},
-	SettingsComponent: settingsPage(defaults, [
+	SettingsComponent: props => props.api.shared.settings.settingsPage(defaults, [
 		{ type: 'switch', key: 'titles', label: 'Replace titles' },
 		{ type: 'switch', key: 'thumbnails', label: 'Replace thumbnails' },
 		{ type: 'note', text: 'The IDs of YouTube videos linked in channels and DMs you view are sent to the DeArrow servers.' },
-	]),
+	])(props),
 })

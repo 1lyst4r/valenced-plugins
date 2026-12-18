@@ -2,12 +2,10 @@
 import { AlertActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { Pressable, View } from 'react-native'
-import { addChatButton } from '../../shared/chatbar'
-import { insertIntoInput, sendText } from '../../shared/modules'
-import { SelectedChannelStore } from '../../shared/stores'
-import { toast } from '../../shared/ui'
+import type { SharedApi } from '../shared'
 
 // Variables
+let lib: SharedApi
 const KEY = 'kaomoji'
 
 const faces: Record<string, string> = {
@@ -26,10 +24,10 @@ const faces: Record<string, string> = {
 
 // Functions
 function pick(face: string, sendNow: boolean) {
-	const channelId = SelectedChannelStore().getChannelId()
+	const channelId = lib.stores.SelectedChannelStore().getChannelId()
 	AlertActionCreators.dismissAlert(KEY)
-	if (!channelId) return toast('Open a channel or DM first')
-	if (sendNow || !insertIntoInput(channelId, `${face} `)) sendText(channelId, face)
+	if (!channelId) return lib.ui.toast('Open a channel or DM first')
+	if (sendNow || !lib.modules.insertIntoInput(channelId, `${face} `)) lib.modules.sendText(channelId, face)
 }
 
 function Face({ face }: { face: string }) {
@@ -41,7 +39,7 @@ function Face({ face }: { face: string }) {
 			onLongPress={() => pick(face, true)}
 			style={{ padding: 8 }}
 		>
-			<Design.Text variant="text-md/medium">{face}</Design.Text>
+			<Design.Text variant="body-md/medium">{face}</Design.Text>
 		</Pressable>
 	)
 }
@@ -67,7 +65,7 @@ function openPicker() {
 
 function KaomojiIcon({ color }: { color?: string }) {
 	return (
-		<Design.Text variant="text-md/bold" style={typeof color === 'string' ? { color } : undefined}>
+		<Design.Text variant="body-md/semibold" style={typeof color === 'string' ? { color } : undefined}>
 			ツ
 		</Design.Text>
 	)
@@ -75,7 +73,8 @@ function KaomojiIcon({ color }: { color?: string }) {
 
 // Plugin
 export default plugin({
-	start({ cleanup }) {
-		cleanup(addChatButton({ key: KEY, label: 'Kaomoji', Icon: KaomojiIcon, onPress: openPicker }))
+	start({ shared, cleanup }) {
+		lib = shared
+		cleanup(lib.chatbar.addChatButton({ key: KEY, label: 'Kaomoji', Icon: KaomojiIcon, onPress: openPicker }))
 	},
 })
