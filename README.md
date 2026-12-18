@@ -42,6 +42,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Role Members | Tap a role on someone’s profile to see everyone in the server who has it. |
 | Scheduled Status | Changes your custom status automatically at the times you set, like Working at 9:00. |
 | Show More | Folds long messages and code blocks in chat, and a tap shows the rest. |
+| Sleepy Call | Leaves your voice call after you stay deafened or muted for the time you pick, so a forgotten call stops draining your battery. |
 | Theme Generator | Builds a full Discord theme from one color you pick, with a soft or strong background tint. |
 | There You Are! | Tints messages from your friends so you spot them in busy chats. |
 | Typo Fix | Send \*word right after a message to fix the closest typo in it instead of sending a new message. |

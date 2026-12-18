@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "1lyst4r.sleepy-call",
+	"name": "Sleepy Call",
+	"description": "Leaves your voice call after you stay deafened or muted for the time you pick, so a forgotten call stops draining your battery.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

@@ -18,9 +18,13 @@ function load(name) {
 	}
 	const media = {
 		muted: false,
+		deaf: false,
 		video: true,
 		isSelfMute() {
 			return this.muted
+		},
+		isSelfDeaf() {
+			return this.deaf
 		},
 		isVideoEnabled() {
 			return this.video
@@ -1529,6 +1533,58 @@ const tests = {
 		assert.equal(t.log.toasts.at(-1), 'Give a number of minutes, like 30')
 		await t.run('hangup', '0.5')
 		assert.equal(t.log.toasts.at(-1), 'Give a number of minutes, like 30')
+	},
+	async 'sleepy-call'(t) {
+		let now = 1000000
+		t.clock(() => now)
+		const settings = { deafened: '15', muted: 'off' }
+		t.jsonStorage.cache = settings
+		t.joinVoice(t.ids.CHANNEL)
+
+		t.media.muted = true
+		t.media.listener()
+		now += 60 * 60000
+		t.media.listener()
+		await t.settle()
+		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
+
+		t.media.deaf = true
+		t.media.listener()
+		now += 14 * 60000
+		t.media.listener()
+		await t.settle()
+		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
+
+		t.media.deaf = false
+		t.media.listener()
+		now += 10 * 60000
+		t.media.deaf = true
+		t.media.listener()
+		now += 14 * 60000
+		t.media.listener()
+		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
+
+		now += 2 * 60000
+		t.media.listener()
+		assert.equal(t.voiceChannel(), null)
+		assert.equal(t.log.toasts.at(-1), 'Left the call to save battery')
+
+		t.media.deaf = false
+		t.media.muted = true
+		settings.muted = '5'
+		t.joinVoice(t.ids.CHANNEL)
+		t.media.listener()
+		now += 6 * 60000
+		t.media.listener()
+		assert.equal(t.voiceChannel(), null)
+
+		t.media.muted = false
+		t.joinVoice(t.ids.CHANNEL)
+		t.media.listener()
+		now += 120 * 60000
+		t.media.listener()
+		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
+		render(t.definition.SettingsComponent({ api: { jsonStorage: t.jsonStorage } }))
 	},
 	async 'theme-generator'(t) {
 		const colors = t.themes[0].getColors({ raw: { BRAND_500: '#5865f2', PRIMARY_600: '#2b2d31', RED_400: '#ff0000' } })
