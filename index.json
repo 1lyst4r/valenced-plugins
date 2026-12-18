@@ -2537,6 +2537,29 @@
         }
       }
     },
+    "1lyst4r.sleepy-call": {
+      "name": "Sleepy Call",
+      "description": "Leaves your voice call after you stay deafened or muted for the time you pick, so a forgotten call stops draining your battery.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.sleepy-call@1.0.0.zip",
+          "sha256": "132f4eebf07d98224048f9efa004406f4cf85e5dc5511ab038a633219464d500",
+          "size": 3214,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.theme-generator": {
       "name": "Theme Generator",
       "description": "Builds a full Discord theme from one color you pick, with a soft or strong background tint.",
