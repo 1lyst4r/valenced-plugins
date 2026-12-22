@@ -1,0 +1,22 @@
+{
+	"format": 1,
+	"id": "1lyst4r.liquid-glass",
+	"name": "Liquid Glass",
+	"description": "Turns the chat bar, bottom bar, header, sheets, menus and buttons into glass that blurs and bends what is behind them.",
+	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+	"version": "0.18.20",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"android": {
+			"path": "plugin.jar",
+			"class": "dev.glass.GlassTest"
+		}
+	}
+}

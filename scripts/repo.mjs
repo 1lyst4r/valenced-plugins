@@ -10,6 +10,7 @@ const OUT = 'publish'
 const SOURCE = [
 	'plugins',
 	'scripts',
+	'stubs',
 	'types',
 	'package.json',
 	'package-lock.json',

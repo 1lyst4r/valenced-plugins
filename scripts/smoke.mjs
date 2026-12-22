@@ -1601,7 +1601,9 @@ const tests = {
 	},
 }
 
-const names = readdirSync('plugins').filter(name => name !== 'shared')
+const names = readdirSync('plugins').filter(
+	name => name !== 'shared' && JSON.parse(readFileSync(`plugins/${name}/manifest.json`, 'utf8')).dist.script,
+)
 let failed = 0
 
 for (const name of names) {
