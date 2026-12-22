@@ -28,7 +28,7 @@ https://1lyst4r.github.io/valenced-plugins/
 | Kaomoji | Adds a button to put kaomoji faces in your messages. |
 | Left on Read | Marks DMs where the other person spoke last. |
 | Link Drawer | Lists the links posted in a channel when you type /links. |
-| Liquid Glass | Turns the chat bar, bottom bar, header, sheets, menus and buttons into glass that blurs and bends what is behind them. |
+| Liquid Glass | iOS Liquid Glass :D |
 | Media Lock | Mutes your mic and turns your camera off when you join a call. |
 | Message Count | Shows how many messages someone has sent in a server or DM. |
 | Multi Copy | Select several messages to copy or forward at once. |
