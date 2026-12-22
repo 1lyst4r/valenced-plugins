@@ -1810,6 +1810,29 @@
         }
       }
     },
+    "1lyst4r.liquid-glass": {
+      "name": "Liquid Glass",
+      "description": "Turns the chat bar, bottom bar, header, sheets, menus and buttons into glass that blurs and bends what is behind them.",
+      "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
+      "channels": {
+        "latest": "0.18.20"
+      },
+      "versions": {
+        "0.18.20": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.liquid-glass@0.18.20.zip",
+          "sha256": "4514bdc9ad03a88d7818caef153d47abaf6044211b6863b87677881cae548e70",
+          "size": 36919,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "1lyst4r.media-lock": {
       "name": "Media Lock",
       "description": "Mutes your mic and turns your camera off when you join a call.",
