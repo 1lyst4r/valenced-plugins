@@ -269,6 +269,7 @@ public final class GlassTest {
 			backdrops.keySet().removeIf(window -> !window.isAttachedToWindow());
 			for (Pane pane : panes.values()) if (!pane.ready) pane.view.invalidate();
 			for (View window : WindowInspector.getGlobalWindowViews()) {
+				if (!window.isAttachedToWindow()) continue;
 				if (!windows.containsKey(window)) {
 					ViewTreeObserver.OnPreDrawListener watcher = () -> frame(window);
 					windows.put(window, watcher);
