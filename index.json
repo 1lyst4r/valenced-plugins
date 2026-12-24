@@ -1815,13 +1815,26 @@
       "description": "Turns the chat bar, bottom bar, header, sheets, menus and buttons into glass that blurs and bends what is behind them.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "0.18.20"
+        "latest": "0.18.21"
       },
       "versions": {
         "0.18.20": {
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.liquid-glass@0.18.20.zip",
           "sha256": "4514bdc9ad03a88d7818caef153d47abaf6044211b6863b87677881cae548e70",
           "size": 36919,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.18.21": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.liquid-glass@0.18.21.zip",
+          "sha256": "971a7dfdd6805a92ae73bcd369fa1bc7ed29736938aa61e9caa77c843c5c3c25",
+          "size": 36923,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -2215,7 +2228,7 @@
       "description": "Opens emojis, GIFs and stickers in a floating pop-up.",
       "author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
       "channels": {
-        "latest": "1.0.7"
+        "latest": "1.0.8"
       },
       "versions": {
         "1.0.0": {
@@ -2313,6 +2326,22 @@
           "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.popup-picker@1.0.7.zip",
           "sha256": "dbdc0af8d5586d89260233c502bf9e697e28f08f8f52e9642935a70f0814e4df",
           "size": 9037,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "1lyst4r.shared": {
+              "version": ">=1 <2"
+            }
+          }
+        },
+        "1.0.8": {
+          "url": "https://1lyst4r.github.io/valenced-plugins/pool/1lyst4r.popup-picker@1.0.8.zip",
+          "sha256": "0258dbfcf535b23802c88873a0cc0fa58db66a1eefb2a88827d176d95d54a447",
+          "size": 9080,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
