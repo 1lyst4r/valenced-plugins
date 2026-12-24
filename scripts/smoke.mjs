@@ -102,6 +102,7 @@ function load(name) {
 	)
 
 	const jsx = (type, props, key) => ({ type, props: props ?? {}, key })
+	const hooks = new Map()
 
 	const sheet = {
 		default: () =>
@@ -326,6 +327,12 @@ function load(name) {
 				Share: { share: value => log.shared.push(value) },
 			},
 			ReactJSXRuntime: { jsx, jsxs: jsx, Fragment: 'Fragment' },
+			jsxRuntime: {
+				afterJSX: (type, patch) => {
+					hooks.set(type, patch)
+					return () => hooks.delete(type)
+				},
+			},
 		},
 		components: { Page: { default: 'Page' } },
 		externals: {
@@ -472,6 +479,7 @@ function load(name) {
 		modules,
 		youBar,
 		paths,
+		hooks,
 		dmRow,
 		dmHeader,
 		chatBar,
@@ -623,11 +631,16 @@ const tests = {
 
 		let keyboard = 0
 		const button = t.paths[BUTTON].default
-		button.type({ active: true, onPress: () => keyboard++ }).props.onPress()
+		const create = props => t.hooks.get(button)({ type: button, props })
+		button.type(create({ active: true, onPress: () => keyboard++ }).props).props.onPress()
 		assert.equal(keyboard, 1)
 
-		const smiley = button.type({ active: false, onPress: () => keyboard++ })
+		const element = create({ active: false, onPress: () => keyboard++ })
+		const smiley = button.type(element.props)
 		smiley.props.ref({ measureInWindow: callback => callback(0, 700, 40, 40) })
+		element.props.onPress()
+		assert.equal(keyboard, 1)
+		element.props.onPress()
 		smiley.props.onPress()
 		assert.equal(keyboard, 1)
 

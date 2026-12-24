@@ -4,7 +4,7 @@
 	"name": "PC Picker",
 	"description": "Opens emojis, GIFs and stickers in a floating pop-up.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "1.0.7",
+	"version": "1.0.8",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

@@ -5,6 +5,7 @@ import { onFluxEventDispatched } from '@valenced/discord/flux'
 import { lookupModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-safe-area-context'
 import { after } from '@valenced/patcher'
+import { afterJSX } from '@valenced/react/jsx-runtime'
 import { getErrorStack } from '@valenced/utils/error'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { cloneElement, Component, isValidElement, memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -1040,14 +1041,19 @@ export default plugin({
 		cleanup(
 			lib.dmrow.onModule(BUTTON, module => {
 				if (unpatch || typeof module?.default?.type !== 'function') return
+				cleanup(
+					afterJSX(module.default, (element: any) => {
+						const { active, onPress } = element.props
+						if (active) return element
+						const anchor: { current: Anchor | null } = { current: null }
+						return { ...element, props: { ...element.props, anchor, onPress: (arg: unknown) => open(anchor.current) || onPress?.(arg) } }
+					}),
+				)
 				unpatch = lib.patch.safeInstead(module.default, 'type', function (this: unknown, args: any[], original: any) {
-					const [props, ...rest] = args
-					const anchor = useRef<Anchor | null>(null)
-					if (props?.active) return original(...args)
-
-					const press = props?.onPress
-					const tree = original({ ...props, onPress: (arg: unknown) => open(anchor.current) || press?.(arg) }, ...rest)
-					if (!isValidElement<any>(tree)) return tree
+					const [props] = args
+					const tree = original(...args)
+					const anchor = props?.anchor
+					if (!anchor || !isValidElement<any>(tree)) return tree
 					const old = tree.props?.ref ?? (tree as any).ref
 					return cloneElement(tree, {
 						ref: (node: Anchor | null) => {
