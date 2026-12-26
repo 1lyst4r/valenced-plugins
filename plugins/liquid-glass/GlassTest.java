@@ -167,6 +167,9 @@ public final class GlassTest {
 	private static int waited;
 	private static long drawn;
 	private static boolean quick;
+	private static boolean lite;
+	private static int timed;
+	private static int slow;
 	private static Bitmap screen;
 	private static boolean sampling;
 	private static final Map<View, Long> sampled = new WeakHashMap<>();
@@ -200,6 +203,9 @@ public final class GlassTest {
 			return;
 		}
 		app = found;
+		lite = false;
+		timed = 0;
+		slow = 0;
 		handler.postDelayed(ticker, 500);
 	}
 
@@ -326,6 +332,23 @@ public final class GlassTest {
 		try {
 			dim = 0;
 			drawn = SystemClock.uptimeMillis();
+			if (!lite) {
+				long began = System.nanoTime();
+				root.getViewTreeObserver().registerFrameCommitCallback(() -> {
+					long took = System.nanoTime() - began;
+					handler.post(() -> {
+						if (lite || windows.isEmpty()) return;
+						if (took > 24_000_000) slow++;
+						if (++timed < 120) return;
+						lite = slow > timed / 2;
+						timed = 0;
+						slow = 0;
+						if (!lite) return;
+						stop();
+						handler.postDelayed(ticker, 500);
+					});
+				});
+			}
 			scan(root, root);
 			if (++beat % 6 == 0) {
 				quick = true;
@@ -458,7 +481,7 @@ public final class GlassTest {
 				Rect behind = new Rect();
 				child.getGlobalVisibleRect(seen);
 				seen.inset(-(int) dp(40), -(int) dp(40));
-				if (whole.width() >= 3 && whole.height() >= 3 && skip.stream().anyMatch(pane -> pane.getGlobalVisibleRect(behind) && Rect.intersects(seen, behind))) {
+				if (!lite && whole.width() >= 3 && whole.height() >= 3 && skip.stream().anyMatch(pane -> pane.getGlobalVisibleRect(behind) && Rect.intersects(seen, behind))) {
 					Bitmap frame;
 					if (child instanceof SurfaceView) frame = films.computeIfAbsent(child, key -> new Film()).roll((SurfaceView) child);
 					else {
@@ -596,10 +619,10 @@ public final class GlassTest {
 		int height = view.getHeight();
 		if (!(view instanceof ViewGroup) || width < root.getWidth() * 0.85f || width >= root.getWidth()) return false;
 		int wrap = ((View) view.getParent()).getHeight();
-		if (height < dp(48) || height > dp(110) || wrap != 0 && wrap != height) return false;
+		if (height < dp(48) || height > dp(110) || wrap != 0 && Math.abs(wrap - height) > dp(2)) return false;
 		int foot = height;
 		for (View step = view; step != root; step = (View) step.getParent()) foot += step.getTop();
-		return foot == root.getHeight() - inset(root) || foot == root.getHeight();
+		return Math.abs(root.getHeight() - inset(root) - foot) <= dp(2) || Math.abs(root.getHeight() - foot) <= dp(2);
 	}
 
 	private static boolean floating(View view, View root) {
@@ -607,7 +630,7 @@ public final class GlassTest {
 		int height = view.getHeight();
 		if (!(view instanceof ViewGroup) || view.getBackground() == null) return false;
 		boolean card = width >= root.getWidth() * 0.85f && width < root.getWidth() && height >= dp(48) && height <= dp(110);
-		boolean button = width == height && Math.abs(width - dp(48)) <= 2;
+		boolean button = width == height && Math.abs(width - dp(48)) <= dp(2);
 		if (!card && !button || top(view) < root.getHeight() / 2) return false;
 		ViewGroup group = (ViewGroup) view;
 		for (int index = 0; index < group.getChildCount(); index++) {
@@ -621,10 +644,10 @@ public final class GlassTest {
 
 	private static boolean bubble(View view, View root) {
 		int size = view.getWidth();
-		if (!(view instanceof ViewGroup) || view.getHeight() != size || Math.abs(size - dp(40)) > 2 || view.getBackground() == null) return false;
+		if (!(view instanceof ViewGroup) || view.getHeight() != size || Math.abs(size - dp(40)) > dp(2) || view.getBackground() == null) return false;
 		int[] spot = new int[2];
 		view.getLocationOnScreen(spot);
-		return Math.abs(spot[0] + size + dp(16) - root.getWidth()) <= 2 && spot[1] > root.getHeight() / 2;
+		return Math.abs(spot[0] + size + dp(16) - root.getWidth()) <= dp(2) && spot[1] > root.getHeight() / 2;
 	}
 
 	private static boolean field(View view, View root) {
@@ -638,7 +661,7 @@ public final class GlassTest {
 	private static boolean crown(View view, View root) {
 		if (!(view instanceof ViewGroup) || view.getWidth() != root.getWidth() || top(view) != 0) return false;
 		int status = root.getRootWindowInsets().getInsets(WindowInsets.Type.statusBars()).top;
-		return status > 0 && Math.abs(view.getHeight() - status - dp(56)) <= 2;
+		return status > 0 && Math.abs(view.getHeight() - status - dp(56)) <= dp(2);
 	}
 
 	private static void trim(View view, View root) {
@@ -670,7 +693,7 @@ public final class GlassTest {
 					if (band) {
 						bare.put(view, back);
 						view.setBackground(null);
-					} else if (view != root && up > 0 && down > 0 && height <= dp(300) && !(height <= dp(48) && width >= root.getWidth() * 0.6f) && used < 24 && !scrolling(view, root) && !inside(view, root) && !tall(view, root)) {
+					} else if (view != root && up > 0 && down > 0 && height <= dp(300) && !(height <= dp(48) && width >= root.getWidth() * 0.6f) && !lite && used < 24 && !scrolling(view, root) && !inside(view, root) && !tall(view, root)) {
 						panes.put(view, new Pane(view, root, false, Math.min(up, height / 2f), height > dp(48) && height <= dp(72) && width >= root.getWidth() * 0.85f));
 					} else {
 						boolean group = inset && width >= root.getWidth() * 0.85f && up == 0 != (down == 0) || inset && width >= root.getWidth() * 0.85f && up == 0 && down == 0 && stacked(view, fill);
@@ -765,12 +788,12 @@ public final class GlassTest {
 	private static boolean footer(View view, View root) {
 		if (view.getWidth() != root.getWidth() || view.getBackground() == null) return false;
 		int inset = inset(root);
-		return inset > 0 && top(view) == root.getHeight() - inset && view.getHeight() >= inset;
+		return inset > 0 && Math.abs(top(view) - (root.getHeight() - inset)) <= dp(2) && view.getHeight() >= inset;
 	}
 
 	private static boolean shade(View view, View root) {
 		if (view.getWidth() != root.getWidth() || view.getBackground() == null || view.getHeight() < root.getHeight() / 2) return false;
-		if (top(view) + view.getHeight() != root.getHeight() - inset(root)) return false;
+		if (Math.abs(top(view) + view.getHeight() - (root.getHeight() - inset(root))) > dp(2)) return false;
 		int alpha = Color.alpha(color(view.getBackground(), 1, 1));
 		return alpha > 0 && alpha < 255;
 	}

@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "1lyst4r.liquid-glass",
 	"name": "Liquid Glass",
-	"description": "Turns the chat bar, bottom bar, header, sheets, menus and buttons into glass that blurs and bends what is behind them.",
+	"description": "A plugin that tries to recreate iOS's Liquid Glass.",
 	"author": "00lumii <1143371202480590920> (https://github.com/1lyst4r \"GitHub\")",
-	"version": "0.18.21",
+	"version": "0.18.22",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
