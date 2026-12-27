@@ -157,8 +157,6 @@ function load(name) {
 			default: () => jsx('Menu', { children: jsx('ContextMenu', { items: [[{ key: 'block', label: 'Block' }]] }) }),
 		},
 	}
-	for (const kind of ['list/ForumPostList', 'grid/ForumPostGrid'])
-		paths[`modules/forums/native/posts/${kind}Footer.tsx`] = { default: () => jsx('Footer', {}) }
 	const ROW = 'modules/main_tabs_v2/native/tabs/messages/items/channel/MessagesItemChannelContent.tsx'
 	const HEADER = 'modules/main_tabs_v2/native/channel/header/PrivateChannelButtons.tsx'
 	const RIGHT = 'modules/chat_input/native/action_buttons/ChatInputRightActions.tsx'
@@ -255,33 +253,7 @@ function load(name) {
 		}
 	}
 
-	const repos = [
-		{ url: 'valenced://internal', enabled: true, internal: true },
-		{ url: 'https://old.example/index.json', enabled: false, internal: false },
-	]
-
-	const legacyThemes = { started: true, api: { jsonStorage: { cache: { themes: { 'https://old.example/theme.json': {} } } } } }
-	const themeStorage = legacyThemes.api.jsonStorage
-	themeStorage.get = async () => themeStorage.cache
-	themeStorage.set = async value => Object.assign(themeStorage.cache.themes, value.themes)
-
 	const valenced = {
-		hidden: {
-			plugins: {
-				internal: {
-					pList: new Map([['valenced.themes.legacy', legacyThemes]]),
-					isPluginStarted: plugin => plugin.started,
-				},
-				repositories: {
-					listRepos: async () => [...repos],
-					setRepos: async config => {
-						repos.splice(1, repos.length, ...config.map(repo => ({ ...repo, internal: false })))
-						return null
-					},
-					refreshRepo: async url => log.requests.push({ method: 'refresh', url }),
-				},
-			},
-		},
 		react: {
 			React: {
 				useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
@@ -440,8 +412,6 @@ function load(name) {
 	valenced.jsonStorage.getJsonStorage = (_, options) => makeStorage(options?.default)
 
 	const respond = url => {
-		if (url.startsWith('https://theme.example')) return { spec: 2, name: 'Example theme', semanticColors: {} }
-		if (url.startsWith('https://repo.example')) return { format: 1, name: 'Example repo', plugins: {} }
 		if (url.includes('sponsor.ajay.app'))
 			return { titles: [{ title: 'A >iPhone review', original: false, votes: 3, locked: false }], thumbnails: [{ timestamp: 12, original: false, votes: 1, locked: false }] }
 		return {}
@@ -569,8 +539,6 @@ function load(name) {
 		boxed,
 		chatInput,
 		MessagesHandlers,
-		repos,
-		legacyThemes,
 		joinVoice: channelId => (voice = channelId),
 		voiceChannel: () => voice,
 		clock: now => (vm.runInContext('Date', context).now = now),
@@ -1638,96 +1606,6 @@ const tests = {
 		t.media.listener()
 		assert.equal(t.voiceChannel(), t.ids.CHANNEL)
 		render(t.definition.SettingsComponent({ api: t.api }))
-	},
-	async 'repo-install'(t) {
-		const React = t.react.React
-		const thread = { id: '500000000000000001', guild_id: '1488282667781980220', name: 'My repo' }
-		const parentChannel = { name: 'unofficial-repos' }
-		const footers = ['list/ForumPostList', 'grid/ForumPostGrid'].map(kind => t.paths[`modules/forums/native/posts/${kind}Footer.tsx`].default)
-		const create = (content, extra, footer = footers[0]) =>
-			t.hooks.get(footer)({ type: footer, props: { thread, parentChannel, firstMessage: { content }, ...extra } })
-		const mount = element => {
-			const { type: InstallButton, props } = element.props.children[1]
-			const useState = React.useState
-			const useEffect = React.useEffect
-			let value = 'ready'
-			let mounted = false
-			return () => {
-				React.useState = () => [value, next => (value = next)]
-				React.useEffect = effect => mounted || effect()
-				try {
-					return InstallButton(props).props
-				} finally {
-					mounted = true
-					React.useState = useState
-					React.useEffect = useEffect
-				}
-			}
-		}
-
-		const link = 'Get it: `https://repo.example/plugins/`.'
-		for (const footer of footers) assert.equal(create(link, {}, footer).type, 'View')
-		assert.equal(create(link, { parentChannel: { name: 'support' } }).type, footers[0])
-		assert.equal(create(link, { thread: { ...thread, guild_id: t.ids.GUILD } }).type, footers[0])
-		assert.equal(create('source: https://github.com/someone/repo').type, footers[0])
-		assert.equal(create('', { firstMessage: null }).type, footers[0])
-
-		const owned = mount(create('https://old.example/'))
-		owned()
-		await t.settle()
-		assert.equal(owned().text, 'Installed')
-		assert.equal(owned().disabled, true)
-
-		const broken = mount(create('https://broken.example/'))
-		await broken().onPress()
-		assert.equal(t.log.toasts.at(-1), "Couldn't find a working repo or theme link in this post")
-		assert.equal(t.log.alerts.length, 0)
-
-		const fresh = mount(create(`${link} https://broken.example/`))
-		await fresh().onPress()
-		assert.equal(t.repos.length, 2)
-		assert.equal(t.log.alerts.length, 1)
-		const [add] = t.log.alerts[0].actions.props.children.flat()
-		add.props.onPress()
-		await t.settle()
-		assert.deepEqual(t.repos.map(repo => [repo.url, repo.enabled]), [
-			['valenced://internal', true],
-			['https://old.example/index.json', false],
-			['https://repo.example/plugins/', true],
-		])
-		assert.deepEqual(t.log.requests, [{ method: 'refresh', url: 'https://repo.example/plugins/' }])
-		assert.equal(fresh().text, 'Installed')
-
-		const again = mount(create('https://repo.example/plugins/index.json'))
-		again()
-		await t.settle()
-		assert.equal(again().text, 'Installed')
-
-		const themes = { parentChannel: { name: 'themes' } }
-		const saved = t.legacyThemes.api.jsonStorage.cache.themes
-		const hyperlink = '[Install](https://theme.example/dark.json?raw=1)'
-		const theme = mount(create(hyperlink, themes))
-		const addTheme = async () => {
-			await theme().onPress()
-			const { title, actions } = t.log.alerts.at(-1)
-			assert.equal(title, 'Add this theme?')
-			actions.props.children.flat()[0].props.onPress()
-			await t.settle()
-		}
-		t.legacyThemes.started = false
-		await addTheme()
-		assert.equal(t.log.toasts.at(-1), 'Get Legacy Themes from Browse Plugins and turn it on first')
-		assert.equal(theme().text, 'Install')
-		t.legacyThemes.started = true
-		await addTheme()
-		assert.deepEqual(Object.keys(saved), ['https://old.example/theme.json', 'https://theme.example/dark.json?raw=1'])
-		assert.equal(t.repos.length, 3)
-		assert.equal(theme().text, 'Installed')
-
-		const oldTheme = mount(create('https://old.example/theme.json', themes))
-		oldTheme()
-		await t.settle()
-		assert.equal(oldTheme().text, 'Installed')
 	},
 	async 'theme-generator'(t) {
 		const colors = t.themes[0].getColors({ raw: { BRAND_500: '#5865f2', PRIMARY_600: '#2b2d31', RED_400: '#ff0000' } })

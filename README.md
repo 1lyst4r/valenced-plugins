@@ -51,7 +51,6 @@ https://1lyst4r.github.io/valenced-plugins/
 | Unit Converter | Shows metric or imperial conversions under messages. |
 | Unsuppress Embeds | Remove link previews from a message, or bring them back. |
 | Who Is This? | Remembers old names and nicknames you've seen. |
-| Yoink That Repo | Adds an Install button to repos and themes posted in Valenced's forums. |
 | Your Turn! | Tells you when slowmode is over. |
 <!-- /plugins -->
 GPL-3.0-or-later.
